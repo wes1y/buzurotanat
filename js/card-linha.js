@@ -247,7 +247,12 @@ window.BuzuCardLinha = (function () {
     const kmTexto = kmTotal > 0 ? `${kmTotal.toFixed(2).replace('.', ',')} km` : 'Em atualização';
     const veiculoTexto = linha.operacao?.veiculo || 'Padrão acessível';
     const fichas = [
-      { rotulo: 'Tarifa de referência', valor: 'R$ 5,20', destaque: true },
+      // o card é uma imagem compartilhada: mostra a regra, não o valor do dia em que foi gerado
+      window.BuzuUtils?.linhaTemTarifaZeroSempre(linha)
+        ? { rotulo: 'Tarifa Zero (todos os dias)', valor: 'Grátis', destaque: true }
+        : window.BuzuUtils?.domingoGratis() && window.BuzuUtils?.linhaOperaAosDomingos(linha)
+          ? { rotulo: 'Tarifa • domingo grátis', valor: window.BuzuUtils ? window.BuzuUtils.formatarReais(window.BuzuUtils.tarifaPadrao()) : 'R$ 5,20', destaque: true }
+          : { rotulo: 'Tarifa', valor: window.BuzuUtils ? window.BuzuUtils.formatarReais(window.BuzuUtils.tarifaPadrao()) : 'R$ 5,20', destaque: true },
       { rotulo: 'Extensão (ida e volta)', valor: kmTexto },
       { rotulo: 'Tipo de ônibus', valor: veiculoTexto },
       { rotulo: 'Funcionamento', valor: textoOperacaoResumo(linha) }

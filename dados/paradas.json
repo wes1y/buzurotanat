@@ -623,7 +623,6 @@
         "rotas": [
           "N-84",
           "L-37",
-          "L-54",
           "N-75"
         ],
         "dias_semana": [
@@ -39272,7 +39271,6 @@
         "sentidos_atendidos": "IDA",
         "rotas": [
           "C4",
-          "L-54",
           "N-75"
         ],
         "dias_semana": [

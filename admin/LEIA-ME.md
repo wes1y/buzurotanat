@@ -110,3 +110,26 @@ pode ser uma volta necessária (terminal, retorno): confira esses no mapa. `Ctrl
 
 **Pelas ruas** agora refaz só o trecho entre os pontos-guia que você mexeu; o resto do traçado fica
 como estava. Pontos-guia antigos que ficaram fora do traçado são removidos ao abrir a ferramenta.
+
+**Trecho livre:** em *Pelas ruas*, **Alt+clique** cria um ponto-guia roxo: o trecho que chega nele
+é uma linha reta e não segue a mão das ruas (corredor de ônibus, contramão liberada). O roteador
+usa as regras de carro do OpenStreetMap e não entra na contramão. Alt+clique numa guia que já existe
+liga ou desliga o trecho livre.
+
+## Tarifas, feriados e operação das linhas
+
+Três abas do painel gravam direto no site (com backup automático e registro no log):
+
+- **Tarifas**: valor da passagem, Tarifa Zero aos domingos (liga/desliga) e as linhas com Tarifa Zero
+  todos os dias (hoje, as da UFRN). Fica em `linhas.json` → `regras.tarifa` e no campo `tarifa_zero`
+  de cada linha.
+- **Feriados**: calendário do ano com os feriados nacionais, do RN e de Natal já prontos (inclusive
+  Paixão e Corpus Christi, calculados pela Páscoa). Dá para desligar algum e incluir outros (só num
+  ano ou todo ano). Fica em `regras.feriados`.
+- **Operação das linhas**: os números da Tabela 17 de cada linha (ônibus, intervalo, viagens no dia,
+  extensão e tempo de ciclo), que aparecem em *Funcionamento* e são usados no Como chegar.
+
+Regra do dia no site: domingo = horários de domingo e Tarifa Zero (mesmo se for feriado); feriado em
+outro dia = frota e horários de domingo com tarifa normal. O site já abre no dia certo.
+
+A publicação pelo editor do mapa nunca desfaz as regras e a Tarifa Zero das linhas salvas nessas abas.

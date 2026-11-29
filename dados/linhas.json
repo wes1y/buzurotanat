@@ -1863,7 +1863,7 @@
       "sentido": "ambos",
       "cor": "#77DCBA",
       "acessivel": true,
-      "tarifa": "Tarifa Zero - Alimentador UFRN",
+      "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
       "frequencia_pico": "A cada 15 min (pico, dias úteis)",
       "frequencia_entre_pico": "Sábado: A cada 18 min • Domingo: Não opera",
       "ordem_confirmada_por_sentido": false,
@@ -1958,7 +1958,8 @@
           "sab": 20,
           "dom": 0
         }
-      }
+      },
+      "tarifa_zero": "sempre"
     },
     {
       "id": "B21B",
@@ -1971,7 +1972,7 @@
       "sentido": "ambos",
       "cor": "#D0C46B",
       "acessivel": true,
-      "tarifa": "Tarifa Social / Sistema Natal (conforme edital)",
+      "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
       "frequencia_pico": "A cada 10 min (pico, dias úteis)",
       "frequencia_entre_pico": "Sábado: Não opera • Domingo: Não opera",
       "ordem_confirmada_por_sentido": false,
@@ -2053,7 +2054,8 @@
           "sab": 0,
           "dom": 0
         }
-      }
+      },
+      "tarifa_zero": "sempre"
     },
     {
       "id": "B21C",
@@ -2066,7 +2068,7 @@
       "sentido": "ambos",
       "cor": "#33A02C",
       "acessivel": true,
-      "tarifa": "Tarifa Social / Sistema Natal (conforme edital)",
+      "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
       "frequencia_pico": "A cada 10 min (pico, dias úteis)",
       "frequencia_entre_pico": "Sábado: Não opera • Domingo: Não opera",
       "ordem_confirmada_por_sentido": false,
@@ -2147,7 +2149,8 @@
           "sab": 0,
           "dom": 0
         }
-      }
+      },
+      "tarifa_zero": "sempre"
     },
     {
       "id": "E3",
@@ -28071,23 +28074,22 @@
           "dia_semana": "dias_uteis_sabados",
           "dia_rotulo": "Dias úteis e sábados",
           "nome": "Rocas/Ponta Negra, via Alecrim",
-          "extensao_km": 34.103,
+          "extensao_km": 31.321,
           "cor": "#B45309",
           "sentido": "ambos",
           "paradas_atendidas": [
             "OSM-951718417",
             "OSM-1904569205",
             "MOV-8091159",
-            "OSM-1904613416",
-            "OSM-1904613415",
             "OSM-1080539691",
             "OSM-505809925",
             "OSM-505809928",
-            "VIRT-1029",
             "OSM-2037534692",
             "OSM-2037536548",
             "OSM-2037541744",
             "OSM-2037540587",
+            "P-NOVA-65",
+            "P-NOVA-62",
             "OSM-9515359512",
             "P-NOVA-45",
             "OSM-9515359520",
@@ -28145,13 +28147,12 @@
             "OSM-9516636622",
             "MOV-5481977",
             "P-NOVA-63",
-            "P-NOVA-62",
-            "P-NOVA-65",
             "VIRT-0235",
             "OSM-9531255260",
             "OSM-9531255267",
             "OSM-9531244180",
-            "P-014"
+            "OSM-1904613416",
+            "OSM-1904613415"
           ],
           "integracoes": [],
           "itinerario_ruas": {
@@ -28441,10 +28442,10 @@
             ]
           },
           "bbox": [
-            -35.221025,
+            -35.218605,
             -5.877582,
             -35.176813,
-            -5.771424
+            -5.773488
           ],
           "fonte": "Dados abertos STTU 2018"
         },
@@ -28879,10 +28880,10 @@
         }
       },
       "bbox": [
-        -35.221025,
+        -35.218605,
         -5.877582,
         -35.176813,
-        -5.771424
+        -5.773488
       ],
       "rede": "transicao",
       "situacao_rota": "disponivel",

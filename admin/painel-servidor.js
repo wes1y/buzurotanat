@@ -634,6 +634,14 @@ function criarPainel(opcoes) {
     cacheResumoDados = { chave: '', valor: null };
   }
 
+  /** Grava linhas.json pelo painel: backup da versão anterior, arquivo, banco e log */
+  async function salvarIndicePeloPainel(indice, acao, descricao, quem, ip) {
+    if (typeof criarBackupVersao === 'function') criarBackupVersao(`${descricao} — por ${quem}`);
+    gravarIndiceLinhas(indice);
+    if (banco?.estaAtivo()) await banco.salvarDocumento('dados/linhas.json', JSON.stringify(indice, null, 2), quem);
+    registrarAuditoria(acao, ip, descricao, quem);
+  }
+
   function validarEmpresa(corpo) {
     const nome = textoLimpo(corpo.nome, 80);
     const sigla = textoLimpo(corpo.sigla, 16).toUpperCase();
@@ -1131,6 +1139,126 @@ function criarPainel(opcoes) {
         const corpo = await lerCorpo(req);
         armazem.gravarJson('notas.json', lerNotas().filter(x => x.id !== corpo.id));
         json(res, 200, { ok: true });
+        return true;
+      }
+
+      // ----- Tarifas, feriados e operação das linhas (tudo em dados/linhas.json) -----
+      if (p === '/api/painel/regras' && metodo === 'GET') {
+        const indice = lerIndiceLinhas();
+        json(res, 200, {
+          ok: true,
+          regras: indice.regras || {},
+          linhas: (indice.linhas || []).map(l => ({
+            numero: String(l.numero || l.id || '').trim().toUpperCase(),
+            nome: String(l.nome || ''),
+            lote: String(l.lote || ''),
+            tipo: String(l.tipo || ''),
+            cor: String(l.cor || ''),
+            dias_disponiveis: Array.isArray(l.dias_disponiveis) ? l.dias_disponiveis : [],
+            tarifa_zero: l.tarifa_zero || null,
+            operacao: l.operacao || null
+          }))
+        });
+        return true;
+      }
+
+      if (p === '/api/painel/regras/tarifas' && metodo === 'POST') {
+        const corpo = await lerCorpo(req, 64 * 1024);
+        const valor = Math.round(Number(String(corpo.valor_padrao ?? '').replace(',', '.')) * 100) / 100;
+        if (!Number.isFinite(valor) || valor < 0 || valor > 50) {
+          json(res, 400, { ok: false, erro: 'Valor da passagem inválido (use, por exemplo, 5,20).' });
+          return true;
+        }
+        const gratisDomingo = corpo.gratis_domingo !== false;
+        const gratis = new Set((Array.isArray(corpo.linhas_gratis) ? corpo.linhas_gratis : []).map(x => textoLimpo(x, 20).toUpperCase()).filter(Boolean));
+        const indice = lerIndiceLinhas();
+        indice.regras = { ...(indice.regras || {}), tarifa: { valor_padrao: valor, gratis_domingo: gratisDomingo } };
+        const valorTxt = valor.toFixed(2).replace('.', ',');
+        for (const l of indice.linhas || []) {
+          const num = String(l.numero || '').trim().toUpperCase();
+          if (gratis.has(num)) {
+            l.tarifa_zero = 'sempre';
+            l.tarifa = 'Tarifa Zero: R$ 0,00 todos os dias';
+          } else if (l.tarifa_zero) {
+            delete l.tarifa_zero;
+            l.tarifa = 'Tarifa Social / Sistema Natal (conforme edital)';
+          }
+        }
+        const descricao = `Tarifas: passagem R$ ${valorTxt}, domingo ${gratisDomingo ? 'grátis' : 'pago'}, Tarifa Zero sempre em ${gratis.size} linha(s)`;
+        await salvarIndicePeloPainel(indice, 'TARIFAS_ALTERADAS', descricao, quem, ip);
+        json(res, 200, { ok: true, regras: indice.regras });
+        return true;
+      }
+
+      if (p === '/api/painel/regras/feriados' && metodo === 'POST') {
+        const corpo = await lerCorpo(req, 64 * 1024);
+        const esferas = ['nacional', 'estadual', 'municipal', 'ponto_facultativo'];
+        const extras = [];
+        for (const ex of Array.isArray(corpo.extras) ? corpo.extras.slice(0, 200) : []) {
+          const data = textoLimpo(ex?.data, 10);
+          const nome = textoLimpo(ex?.nome, 80);
+          if (!nome || !(/^\d{2}-\d{2}$/.test(data) || /^\d{4}-\d{2}-\d{2}$/.test(data))) continue;
+          const [mm, dd] = data.slice(-5).split('-').map(Number);
+          if (mm < 1 || mm > 12 || dd < 1 || dd > 31) continue;
+          extras.push({ data, nome, esfera: esferas.includes(ex?.esfera) ? ex.esfera : 'municipal' });
+        }
+        const desativados = [
+          ...new Set((Array.isArray(corpo.desativados) ? corpo.desativados : []).map(x => textoLimpo(x, 12)).filter(x => /^(\d{2}-\d{2}|\d{4}-\d{2}-\d{2}|pascoa[+-]\d{1,3})$/.test(x)))
+        ];
+        const indice = lerIndiceLinhas();
+        indice.regras = { ...(indice.regras || {}), feriados: { extras, desativados } };
+        const descricao = `Feriados: ${extras.length} incluído(s) pelo painel, ${desativados.length} desligado(s)`;
+        await salvarIndicePeloPainel(indice, 'FERIADOS_ALTERADOS', descricao, quem, ip);
+        json(res, 200, { ok: true, regras: indice.regras });
+        return true;
+      }
+
+      if (p === '/api/painel/linhas/operacao' && metodo === 'POST') {
+        const corpo = await lerCorpo(req, 32 * 1024);
+        const numero = textoLimpo(corpo.numero, 20).toUpperCase();
+        const indice = lerIndiceLinhas();
+        const linha = (indice.linhas || []).find(l => String(l.numero || '').trim().toUpperCase() === numero);
+        if (!linha) {
+          json(res, 404, { ok: false, erro: 'Linha não encontrada.' });
+          return true;
+        }
+        const o = corpo.operacao || {};
+        // número ≥ 0 com até 2 casas; vazio = sem dado (null)
+        const num = (v, max) => {
+          if (v === null || v === undefined || String(v).trim() === '') return null;
+          const n = Math.round(Number(String(v).replace(',', '.')) * 100) / 100;
+          return Number.isFinite(n) && n >= 0 && n <= max ? n : undefined;
+        };
+        const campos = {
+          extensao_ida_volta_km: num(o.extensao_ida_volta_km, 300),
+          tempo_ciclo_min: num(o.tempo_ciclo_min, 1000),
+          intervalo_du: num(o.intervalo_du, 600),
+          intervalo_sab: num(o.intervalo_sab, 600),
+          intervalo_dom: num(o.intervalo_dom, 600),
+          frota_du: num(o.frota_du, 200),
+          frota_sab: num(o.frota_sab, 200),
+          frota_dom: num(o.frota_dom, 200),
+          viagens_mes: num(o.viagens_mes, 100000)
+        };
+        const vd = o.viagens_dia || {};
+        const viagens = { du: num(vd.du, 1000), sab: num(vd.sab, 1000), dom: num(vd.dom, 1000) };
+        const invalido = [...Object.entries(campos), ...Object.entries(viagens).map(([k, v]) => [`viagens_${k}`, v])].find(([, v]) => v === undefined);
+        if (invalido) {
+          json(res, 400, { ok: false, erro: `Valor inválido em "${invalido[0]}".` });
+          return true;
+        }
+        const veiculo = textoLimpo(o.veiculo, 40);
+        linha.operacao = {
+          ...(linha.operacao || {}),
+          ...(veiculo ? { veiculo } : {}),
+          ...campos,
+          viagens_dia: { du: viagens.du ?? 0, sab: viagens.sab ?? 0, dom: viagens.dom ?? 0 },
+          fonte: linha.operacao?.fonte || 'Painel BuzuRota',
+          atualizado_por: quem,
+          atualizado_em: new Date().toISOString()
+        };
+        await salvarIndicePeloPainel(indice, 'OPERACAO_ALTERADA', `Operação da linha ${numero} alterada`, quem, ip);
+        json(res, 200, { ok: true, operacao: linha.operacao });
         return true;
       }
 

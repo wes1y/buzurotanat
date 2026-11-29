@@ -169,8 +169,8 @@
     $('#btn-menu').setAttribute('aria-expanded', String(aberto));
   });
 
-  const ABAS = { visao: abaVisao, interacoes: abaInteracoes, empresas: abaEmpresas, mudancas: abaMudancas, avisos: abaAvisos, log: abaLog, acessos: abaAcessos, notas: abaNotas, perfil: abaPerfil };
-  const TITULOS = { visao: 'Visão geral', interacoes: 'Interações', empresas: 'Empresas operadoras', mudancas: 'Mudanças nos dados', avisos: 'Avisos do site', log: 'Log de alterações', acessos: 'Acessos e segurança', notas: 'Notas da equipe', perfil: 'Meu perfil' };
+  const ABAS = { visao: abaVisao, interacoes: abaInteracoes, empresas: abaEmpresas, tarifas: abaTarifas, feriados: abaFeriados, operacao: () => abaOperacao(), mudancas: abaMudancas, avisos: abaAvisos, log: abaLog, acessos: abaAcessos, notas: abaNotas, perfil: abaPerfil };
+  const TITULOS = { visao: 'Visão geral', interacoes: 'Interações', empresas: 'Empresas operadoras', tarifas: 'Tarifas', feriados: 'Feriados', operacao: 'Operação das linhas', mudancas: 'Mudanças nos dados', avisos: 'Avisos do site', log: 'Log de alterações', acessos: 'Acessos e segurança', notas: 'Notas da equipe', perfil: 'Meu perfil' };
 
   window.addEventListener('hashchange', () => {
     if (usuarioAtual) abrirAba(location.hash.slice(1));
@@ -715,6 +715,400 @@
 
     aplicarLarguras();
     renderGradeLinhas();
+  }
+
+  // ================================================================ TARIFAS
+  const ESFERAS_FERIADO = { nacional: 'Nacional', estadual: 'Estadual (RN)', municipal: 'Municipal (Natal)', ponto_facultativo: 'Ponto facultativo' };
+  const reais = v => `R$ ${Number(v || 0).toFixed(2).replace('.', ',')}`;
+
+  async function carregarRegras() {
+    const r = await api('/api/painel/regras');
+    window.BuzuUtils?.definirRegras(r.regras || {});
+    return r;
+  }
+
+  async function abaTarifas() {
+    const r = await carregarRegras();
+    const U = window.BuzuUtils;
+    const tarifa = r.regras?.tarifa || {};
+    const valor = Number.isFinite(Number(tarifa.valor_padrao)) ? Number(tarifa.valor_padrao) : 5.2;
+    const gratisDomingo = tarifa.gratis_domingo !== false;
+    const linhas = (r.linhas || []).slice().sort((a, b) => a.numero.localeCompare(b.numero, 'pt-BR', { numeric: true }));
+    const selecionadas = new Set(linhas.filter(l => l.tarifa_zero === 'sempre').map(l => l.numero));
+    const operamDomingo = linhas.filter(l => l.dias_disponiveis.includes('domingos_feriados')).length;
+    const hoje = U?.situacaoDoDia();
+
+    alvo.innerHTML = `
+      ${cabecalho('Tarifas', 'Valor da passagem e Tarifa Zero. A alteração vai direto para o site (com backup automático) e aparece na página de cada linha.')}
+      <div class="grade grade--3">
+        ${indicador('bi-cash-coin', 'Passagem', reais(valor), 'dias úteis, sábados e feriados')}
+        ${indicador('bi-sun', 'Domingos', gratisDomingo ? 'Tarifa Zero' : reais(valor), `${fmtNum(operamDomingo)} linhas rodam aos domingos`)}
+        ${indicador('bi-mortarboard', 'Tarifa Zero todos os dias', fmtNum(selecionadas.size), 'linhas')}
+      </div>
+      ${
+        hoje
+          ? `<div class="dica mt"><i class="bi bi-calendar3"></i><span><strong>Hoje:</strong> ${
+              hoje.domingo
+                ? `domingo${hoje.feriado ? ` e feriado (${esc(hoje.feriado.nome)})` : ''} → horários de domingo${hoje.tarifaZero ? ' e Tarifa Zero' : ''}.`
+                : hoje.feriado
+                  ? `feriado (${esc(hoje.feriado.nome)}) → frota e horários de domingo, tarifa normal (${reais(valor)}).`
+                  : `dia normal → horários de dias úteis e sábados, ${reais(valor)}.`
+            }</span></div>`
+          : ''
+      }
+      <form id="form-tarifas" class="cartao mt" novalidate>
+        <h2><i class="bi bi-cash-coin" aria-hidden="true"></i>Regras de tarifa</h2>
+        <div class="formulario-linha">
+          <div>
+            <label for="tar-valor">Valor da passagem (R$)</label>
+            <input id="tar-valor" inputmode="decimal" maxlength="6" value="${esc(valor.toFixed(2).replace('.', ','))}">
+          </div>
+          <div class="campo-check">
+            <label><input type="checkbox" id="tar-domingo"${gratisDomingo ? ' checked' : ''}> Tarifa Zero aos domingos</label>
+            <small>Vale em todo domingo, para as linhas que rodam no domingo. Feriado em outro dia da semana paga a tarifa normal (mas com frota de domingo).</small>
+          </div>
+          <div class="inteira">
+            <label>Linhas com Tarifa Zero todos os dias</label>
+            <div class="emp-linhas-box">
+              <div class="emp-linhas-topo">
+                <input id="tar-busca" type="search" placeholder="Filtrar linha por número ou nome…" aria-label="Filtrar linhas">
+                <select id="tar-filtro" aria-label="Mostrar">
+                  <option value="todas">Todas (${fmtNum(linhas.length)})</option>
+                  <option value="sel">Só com Tarifa Zero</option>
+                </select>
+              </div>
+              <div class="emp-linhas-atalhos">
+                <button type="button" class="btn btn--peq" id="tar-ufrn">Marcar linhas da UFRN</button>
+                <button type="button" class="btn btn--peq" id="tar-nenhuma">Desmarcar todas</button>
+                <span id="tar-qtd" class="etiqueta etiqueta--info"></span>
+              </div>
+              <div id="tar-grade" class="emp-linhas-grade"></div>
+            </div>
+          </div>
+          <div class="inteira acoes-form">
+            <button type="submit" class="btn btn--primario"><i class="bi bi-check2" aria-hidden="true"></i> Salvar tarifas</button>
+          </div>
+        </div>
+      </form>`;
+
+    const desenhar = () => {
+      const termo = ($('#tar-busca').value || '').trim().toLowerCase();
+      const filtro = $('#tar-filtro').value;
+      const vis = linhas.filter(l => (filtro !== 'sel' || selecionadas.has(l.numero)) && (!termo || `${l.numero} ${l.nome}`.toLowerCase().includes(termo)));
+      $('#tar-grade').innerHTML = vis.length
+        ? vis
+            .map(
+              l => `<label class="emp-linha-item${selecionadas.has(l.numero) ? ' selecionada' : ''}" title="${esc(`${l.numero} — ${l.nome}`)}">
+            <input type="checkbox" data-linha-tar="${esc(l.numero)}"${selecionadas.has(l.numero) ? ' checked' : ''}>
+            <span class="emp-linha-item__info">
+              <span class="emp-linha-item__num"><span class="emp-ponto-cor" data-cor="${esc(l.cor)}"></span>${esc(l.numero)}</span>
+              <span class="emp-linha-item__nome">${esc(l.nome)}</span>
+            </span>
+          </label>`
+            )
+            .join('')
+        : '<p class="vazio">Nenhuma linha com esse filtro.</p>';
+      aplicarLarguras($('#tar-grade'));
+      $('#tar-qtd').textContent = `${fmtNum(selecionadas.size)} com Tarifa Zero sempre`;
+    };
+    desenhar();
+    $('#tar-busca').addEventListener('input', desenhar);
+    $('#tar-filtro').addEventListener('change', desenhar);
+    $('#tar-grade').addEventListener('change', e => {
+      const n = e.target.dataset?.linhaTar;
+      if (!n) return;
+      if (e.target.checked) selecionadas.add(n);
+      else selecionadas.delete(n);
+      desenhar();
+    });
+    $('#tar-ufrn').addEventListener('click', () => {
+      linhas.filter(l => /UFRN/i.test(l.nome)).forEach(l => selecionadas.add(l.numero));
+      desenhar();
+    });
+    $('#tar-nenhuma').addEventListener('click', () => {
+      selecionadas.clear();
+      desenhar();
+    });
+    $('#form-tarifas').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = e.submitter || $('#form-tarifas button[type=submit]');
+      btn.disabled = true;
+      try {
+        await api('/api/painel/regras/tarifas', {
+          metodo: 'POST',
+          corpo: { valor_padrao: $('#tar-valor').value, gratis_domingo: $('#tar-domingo').checked, linhas_gratis: [...selecionadas] }
+        });
+        toast('Tarifas salvas e publicadas no site.');
+        abaTarifas();
+      } catch (err) {
+        toast(err.message, true);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // ================================================================ FERIADOS
+  async function abaFeriados(anoEscolhido = null) {
+    const r = await carregarRegras();
+    const U = window.BuzuUtils;
+    if (!U) {
+      alvo.innerHTML = '<div class="msg-erro">Não foi possível carregar o calendário (utils.js).</div>';
+      return;
+    }
+    const cfg = r.regras?.feriados || {};
+    const extras = (cfg.extras || []).slice();
+    const desativados = new Set(cfg.desativados || []);
+    const hoje = U.dataEmNatal();
+    const ano = anoEscolhido || hoje.ano;
+    const nomesDia = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    const diaDaSemana = iso => nomesDia[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+    const fmtDia = iso => iso.split('-').reverse().slice(0, 2).join('/');
+
+    const salvar = async (novosExtras, novosDesativados, msg) => {
+      await api('/api/painel/regras/feriados', { metodo: 'POST', corpo: { extras: novosExtras, desativados: [...novosDesativados] } });
+      toast(msg);
+      abaFeriados(ano);
+    };
+
+    const lista = U.feriadosDoAno(ano, { incluirDesativados: true });
+    const ativos = lista.filter(f => f.ativo);
+    const proximo = U.feriadosDoAno(hoje.ano).concat(U.feriadosDoAno(hoje.ano + 1)).find(f => f.data >= hoje.iso);
+
+    alvo.innerHTML = `
+      ${cabecalho('Feriados', 'Em feriado as linhas rodam com frota e horários de domingo. A tarifa só é zero se o feriado cair num domingo. O site abre sozinho no dia certo.')}
+      <div class="grade grade--3">
+        ${indicador('bi-calendar-event', `Feriados em ${ano}`, fmtNum(ativos.length), `${fmtNum(ativos.filter(f => diaDaSemana(f.data) !== 'domingo').length)} em dia de semana`)}
+        ${indicador('bi-calendar-check', 'Próximo feriado', proximo ? fmtDia(proximo.data) : '—', proximo ? `${esc(proximo.nome)} (${diaDaSemana(proximo.data)})` : '')}
+        ${indicador('bi-plus-circle', 'Incluídos pelo painel', fmtNum(extras.length), `${fmtNum(desativados.size)} desligado(s)`)}
+      </div>
+      <div class="grade feriados-grade mt">
+        <section class="cartao">
+          <div class="feriados-topo">
+            <h2><i class="bi bi-calendar3" aria-hidden="true"></i>Calendário de ${ano}</h2>
+            <div class="feriados-anos">
+              <button type="button" class="btn btn--peq" data-ano="${ano - 1}" aria-label="Ano anterior"><i class="bi bi-chevron-left"></i></button>
+              <button type="button" class="btn btn--peq" data-ano="${ano + 1}" aria-label="Próximo ano"><i class="bi bi-chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="tabela-wrap"><table>
+            <thead><tr><th>Data</th><th>Feriado</th><th>Tipo</th><th>Neste dia</th><th></th></tr></thead>
+            <tbody>
+              ${lista
+                .map(f => {
+                  const dom = diaDaSemana(f.data) === 'domingo';
+                  const efeito = !f.ativo
+                    ? '<span class="etiqueta">Desligado</span>'
+                    : dom
+                      ? '<span class="etiqueta etiqueta--ok">Domingo: Tarifa Zero</span>'
+                      : '<span class="etiqueta etiqueta--alerta">Frota de domingo, tarifa normal</span>';
+                  const acao =
+                    f.origem === 'painel'
+                      ? `<button type="button" class="btn btn--peq" data-remover-feriado="${esc(f.chave)}" title="Remover"><i class="bi bi-trash"></i></button>`
+                      : `<button type="button" class="btn btn--peq" data-alternar-feriado="${esc(f.chave)}">${f.ativo ? 'Desligar' : 'Ligar'}</button>`;
+                  return `<tr class="${f.ativo ? '' : 'linha-apagada'}${f.data === hoje.iso ? ' linha-hoje' : ''}">
+                    <td><strong>${fmtDia(f.data)}</strong><br><small>${diaDaSemana(f.data)}</small></td>
+                    <td>${esc(f.nome)}${f.origem === 'painel' ? ' <span class="etiqueta etiqueta--info">painel</span>' : ''}</td>
+                    <td>${esc(ESFERAS_FERIADO[f.esfera] || f.esfera)}</td>
+                    <td>${efeito}</td>
+                    <td>${acao}</td>
+                  </tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table></div>
+        </section>
+        <section class="cartao">
+          <h2><i class="bi bi-plus-circle" aria-hidden="true"></i>Incluir feriado ou ponto facultativo</h2>
+          <form id="form-feriado" class="formulario-linha" novalidate>
+            <div>
+              <label for="fer-data">Data</label>
+              <input id="fer-data" type="date" required>
+            </div>
+            <div class="campo-check">
+              <label><input type="checkbox" id="fer-anual"> Repete todo ano</label>
+              <small>Desmarcado: vale só no ano da data.</small>
+            </div>
+            <div class="inteira">
+              <label for="fer-nome">Nome</label>
+              <input id="fer-nome" maxlength="80" placeholder="Ex.: Aniversário de Natal (25/12) ou Carnaval">
+            </div>
+            <div class="inteira">
+              <label for="fer-esfera">Tipo</label>
+              <select id="fer-esfera">
+                ${Object.entries(ESFERAS_FERIADO).map(([k, v]) => `<option value="${k}"${k === 'municipal' ? ' selected' : ''}>${esc(v)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="inteira acoes-form">
+              <button type="submit" class="btn btn--primario"><i class="bi bi-plus-lg"></i> Incluir no calendário</button>
+            </div>
+          </form>
+          <p class="dica mt"><i class="bi bi-info-circle"></i><span>Os feriados nacionais, do RN e de Natal já vêm prontos (inclusive Sexta-feira da Paixão e Corpus Christi, que mudam de data a cada ano). Use <strong>Desligar</strong> se algum não valer, e inclua aqui os que faltarem, como ponto facultativo decretado pela Prefeitura.</span></p>
+        </section>
+      </div>`;
+
+    alvo.querySelectorAll('[data-ano]').forEach(b => b.addEventListener('click', () => abaFeriados(Number(b.dataset.ano))));
+    alvo.querySelectorAll('[data-alternar-feriado]').forEach(b =>
+      b.addEventListener('click', async () => {
+        const chave = b.dataset.alternarFeriado;
+        const novos = new Set(desativados);
+        if (novos.has(chave)) novos.delete(chave);
+        else novos.add(chave);
+        try {
+          await salvar(extras, novos, novos.has(chave) ? 'Feriado desligado.' : 'Feriado ligado de novo.');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      })
+    );
+    alvo.querySelectorAll('[data-remover-feriado]').forEach(b =>
+      b.addEventListener('click', async () => {
+        const chave = b.dataset.removerFeriado;
+        if (!confirm('Remover este feriado do calendário?')) return;
+        try {
+          await salvar(extras.filter(x => x.data !== chave), desativados, 'Feriado removido.');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      })
+    );
+    $('#form-feriado').addEventListener('submit', async e => {
+      e.preventDefault();
+      const data = $('#fer-data').value;
+      const nome = $('#fer-nome').value.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !nome) return toast('Informe a data e o nome do feriado.', true);
+      const chave = $('#fer-anual').checked ? data.slice(5) : data;
+      try {
+        await salvar([...extras.filter(x => x.data !== chave), { data: chave, nome, esfera: $('#fer-esfera').value }], desativados, 'Feriado incluído no calendário.');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+  }
+
+  // ================================================================ OPERAÇÃO DAS LINHAS
+  async function abaOperacao(editar = null) {
+    const r = await carregarRegras();
+    const linhas = (r.linhas || []).slice().sort((a, b) => a.numero.localeCompare(b.numero, 'pt-BR', { numeric: true }));
+    const n = v => (v === null || v === undefined || v === '' ? '' : String(v).replace('.', ','));
+    const cel = v => (v === null || v === undefined || v === '' ? '<span class="sub">—</span>' : esc(n(v)));
+    const duracao = min => {
+      const m = Math.round(Number(min) || 0);
+      if (!m) return '—';
+      return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+    };
+    const semDados = linhas.filter(l => !l.operacao).length;
+    const ed = editar ? linhas.find(l => l.numero === editar) : null;
+    const o = ed?.operacao || {};
+    const vd = o.viagens_dia || {};
+
+    alvo.innerHTML = `
+      ${cabecalho('Operação das linhas', 'Dados do edital (Tabela 17) que aparecem em "Funcionamento" na página de cada linha: ônibus, intervalo, viagens no dia e duração. O Como chegar usa o intervalo (espera) e o tempo de ciclo (velocidade).')}
+      <div class="grade grade--3">
+        ${indicador('bi-bus-front', 'Linhas', fmtNum(linhas.length))}
+        ${indicador('bi-check-circle', 'Com dados de operação', fmtNum(linhas.length - semDados))}
+        ${indicador('bi-exclamation-circle', 'Sem dados', fmtNum(semDados))}
+      </div>
+      ${
+        ed
+          ? `<form id="form-op" class="cartao mt" novalidate>
+        <h2><i class="bi bi-pencil" aria-hidden="true"></i>Linha ${esc(ed.numero)} — ${esc(ed.nome)}</h2>
+        <div class="op-grade">
+          <div><label for="op-veiculo">Tipo de ônibus</label>
+            <select id="op-veiculo">${['Convencional', 'Miniônibus', 'Micro-ônibus', 'Articulado'].map(v => `<option${o.veiculo === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+          <div><label for="op-ext">Extensão ida + volta (km)</label><input id="op-ext" inputmode="decimal" value="${esc(n(o.extensao_ida_volta_km))}"></div>
+          <div><label for="op-ciclo">Tempo de ciclo (min)</label><input id="op-ciclo" inputmode="decimal" value="${esc(n(o.tempo_ciclo_min))}"><small id="op-ciclo-h">${duracao(o.tempo_ciclo_min)} de ponta a ponta</small></div>
+          <div><label for="op-mes">Viagens por mês</label><input id="op-mes" inputmode="decimal" value="${esc(n(o.viagens_mes))}"></div>
+        </div>
+        <div class="tabela-wrap mt"><table class="op-tabela-form">
+          <thead><tr><th></th><th>Dias úteis</th><th>Sábado</th><th>Domingo e feriado</th></tr></thead>
+          <tbody>
+            <tr><th>Ônibus em operação</th><td><input id="op-fdu" inputmode="decimal" value="${esc(n(o.frota_du))}"></td><td><input id="op-fsab" inputmode="decimal" value="${esc(n(o.frota_sab))}"></td><td><input id="op-fdom" inputmode="decimal" value="${esc(n(o.frota_dom))}"></td></tr>
+            <tr><th>Intervalo (min)</th><td><input id="op-idu" inputmode="decimal" value="${esc(n(o.intervalo_du))}"></td><td><input id="op-isab" inputmode="decimal" value="${esc(n(o.intervalo_sab))}"></td><td><input id="op-idom" inputmode="decimal" value="${esc(n(o.intervalo_dom))}"></td></tr>
+            <tr><th>Viagens no dia (ida e volta)</th><td><input id="op-vdu" inputmode="decimal" value="${esc(n(vd.du))}"></td><td><input id="op-vsab" inputmode="decimal" value="${esc(n(vd.sab))}"></td><td><input id="op-vdom" inputmode="decimal" value="${esc(n(vd.dom))}"></td></tr>
+          </tbody>
+        </table></div>
+        <p class="dica mt"><i class="bi bi-info-circle"></i><span>Vazio = sem dado (o site mostra "—"). Para "Não opera" no dia, deixe ônibus, intervalo e viagens em 0 ou vazio. Viagens no dia = km rodados no dia ÷ extensão de ida e volta (Tabela 17).</span></p>
+        <div class="acoes-form">
+          <button type="submit" class="btn btn--primario"><i class="bi bi-check2"></i> Salvar e publicar</button>
+          <button type="button" class="btn" id="op-cancelar">Cancelar</button>
+        </div>
+      </form>`
+          : ''
+      }
+      <section class="cartao mt">
+        <div class="feriados-topo">
+          <h2><i class="bi bi-table" aria-hidden="true"></i>Todas as linhas</h2>
+          <input id="op-busca" type="search" placeholder="Filtrar por número ou nome…" aria-label="Filtrar linhas">
+        </div>
+        <div class="tabela-wrap"><table class="op-tabela">
+          <thead><tr>
+            <th>Linha</th><th>Ônibus</th><th class="num">Ext. (km)</th><th class="num">Ciclo</th>
+            <th class="num">Frota DU / Sáb / Dom</th><th class="num">Intervalo DU / Sáb / Dom</th><th class="num">Viagens DU / Sáb / Dom</th><th>Tarifa</th><th></th>
+          </tr></thead>
+          <tbody id="op-corpo">
+            ${linhas
+              .map(l => {
+                const op = l.operacao || {};
+                const v = op.viagens_dia || {};
+                return `<tr data-busca="${esc(`${l.numero} ${l.nome}`.toLowerCase())}">
+                  <td><strong>${esc(l.numero)}</strong><br><small>${esc(l.nome)}</small></td>
+                  <td>${esc(op.veiculo || '—')}</td>
+                  <td class="num">${cel(op.extensao_ida_volta_km)}</td>
+                  <td class="num">${duracao(op.tempo_ciclo_min)}</td>
+                  <td class="num">${cel(op.frota_du)} / ${cel(op.frota_sab)} / ${cel(op.frota_dom)}</td>
+                  <td class="num">${cel(op.intervalo_du)} / ${cel(op.intervalo_sab)} / ${cel(op.intervalo_dom)}</td>
+                  <td class="num">${cel(v.du)} / ${cel(v.sab)} / ${cel(v.dom)}</td>
+                  <td>${l.tarifa_zero === 'sempre' ? '<span class="etiqueta etiqueta--ok">Zero sempre</span>' : l.dias_disponiveis.includes('domingos_feriados') ? '<span class="etiqueta">Dom. grátis</span>' : '<span class="etiqueta">Normal</span>'}</td>
+                  <td><button type="button" class="btn btn--peq" data-editar-op="${esc(l.numero)}"><i class="bi bi-pencil"></i> Editar</button></td>
+                </tr>`;
+              })
+              .join('')}
+          </tbody>
+        </table></div>
+      </section>`;
+
+    $('#op-busca').addEventListener('input', e => {
+      const t = e.target.value.trim().toLowerCase();
+      [...document.querySelectorAll('#op-corpo tr')].forEach(tr => (tr.hidden = Boolean(t) && !tr.dataset.busca.includes(t)));
+    });
+    alvo.querySelectorAll('[data-editar-op]').forEach(b =>
+      b.addEventListener('click', async () => {
+        await abaOperacao(b.dataset.editarOp);
+        $('#form-op')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+    );
+    if (!ed) return;
+    $('#op-ciclo').addEventListener('input', e => ($('#op-ciclo-h').textContent = `${duracao(String(e.target.value).replace(',', '.'))} de ponta a ponta`));
+    $('#op-cancelar').addEventListener('click', () => abaOperacao());
+    $('#form-op').addEventListener('submit', async e => {
+      e.preventDefault();
+      const val = id => $(id).value.trim();
+      try {
+        await api('/api/painel/linhas/operacao', {
+          metodo: 'POST',
+          corpo: {
+            numero: ed.numero,
+            operacao: {
+              veiculo: val('#op-veiculo'),
+              extensao_ida_volta_km: val('#op-ext'),
+              tempo_ciclo_min: val('#op-ciclo'),
+              viagens_mes: val('#op-mes'),
+              frota_du: val('#op-fdu'),
+              frota_sab: val('#op-fsab'),
+              frota_dom: val('#op-fdom'),
+              intervalo_du: val('#op-idu'),
+              intervalo_sab: val('#op-isab'),
+              intervalo_dom: val('#op-idom'),
+              viagens_dia: { du: val('#op-vdu'), sab: val('#op-vsab'), dom: val('#op-vdom') }
+            }
+          }
+        });
+        toast(`Operação da linha ${ed.numero} salva e publicada.`);
+        abaOperacao();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
   }
 
   async function abaMudancas() {

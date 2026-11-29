@@ -386,3 +386,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px soli
 .ed-otim-leg--novo { border-color: #00c853; }
 .ed-otim-num { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; transform: translate(-50%, -50%); border-radius: 11px; background: #9e9e9e; color: #fff; font-size: 12px; font-weight: 800; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); cursor: pointer; }
 .ed-otim-num--on { background: #e53935; }
+
+/* Avisos (toast) sempre na frente do mapa e da barra de status */
+.toast { z-index: 4000; bottom: 96px; }
+.ed-guia--livre { background: #7c3aed !important; color: #fff !important; border-style: dashed !important; }

@@ -88148,7 +88148,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
     "parada_id": "OSM-951718417",
-    "distancia_acumulada_metros": 764,
+    "distancia_acumulada_metros": 766,
     "ordem_sequencial": 1
   },
   {
@@ -88156,7 +88156,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
     "parada_id": "OSM-1904569205",
-    "distancia_acumulada_metros": 823,
+    "distancia_acumulada_metros": 806,
     "ordem_sequencial": 2
   },
   {
@@ -88164,423 +88164,415 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
     "parada_id": "MOV-8091159",
-    "distancia_acumulada_metros": 855,
+    "distancia_acumulada_metros": 834,
     "ordem_sequencial": 3
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-1904613416",
-    "distancia_acumulada_metros": 1268,
+    "parada_id": "OSM-1080539691",
+    "distancia_acumulada_metros": 1465,
     "ordem_sequencial": 4
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-1904613415",
-    "distancia_acumulada_metros": 1348,
+    "parada_id": "OSM-505809925",
+    "distancia_acumulada_metros": 1645,
     "ordem_sequencial": 5
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-1080539691",
-    "distancia_acumulada_metros": 2253,
+    "parada_id": "OSM-505809928",
+    "distancia_acumulada_metros": 2235,
     "ordem_sequencial": 6
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-505809925",
-    "distancia_acumulada_metros": 2433,
+    "parada_id": "OSM-2037534692",
+    "distancia_acumulada_metros": 3660,
     "ordem_sequencial": 7
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-505809928",
-    "distancia_acumulada_metros": 3023,
+    "parada_id": "OSM-2037536548",
+    "distancia_acumulada_metros": 3752,
     "ordem_sequencial": 8
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-1029",
-    "distancia_acumulada_metros": 4902,
+    "parada_id": "OSM-2037541744",
+    "distancia_acumulada_metros": 3966,
     "ordem_sequencial": 9
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-2037534692",
-    "distancia_acumulada_metros": 5574,
+    "parada_id": "OSM-2037540587",
+    "distancia_acumulada_metros": 3969,
     "ordem_sequencial": 10
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-2037536548",
-    "distancia_acumulada_metros": 5666,
+    "parada_id": "P-NOVA-65",
+    "distancia_acumulada_metros": 5335,
     "ordem_sequencial": 11
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-2037541744",
-    "distancia_acumulada_metros": 5880,
+    "parada_id": "P-NOVA-62",
+    "distancia_acumulada_metros": 5454,
     "ordem_sequencial": 12
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-2037540587",
-    "distancia_acumulada_metros": 5883,
+    "parada_id": "OSM-9515359512",
+    "distancia_acumulada_metros": 5766,
     "ordem_sequencial": 13
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-9515359512",
-    "distancia_acumulada_metros": 7457,
+    "parada_id": "P-NOVA-45",
+    "distancia_acumulada_metros": 5766,
     "ordem_sequencial": 14
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-NOVA-45",
-    "distancia_acumulada_metros": 7457,
+    "parada_id": "OSM-9515359520",
+    "distancia_acumulada_metros": 5903,
     "ordem_sequencial": 15
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-9515359520",
-    "distancia_acumulada_metros": 7593,
+    "parada_id": "P-NOVA-46",
+    "distancia_acumulada_metros": 5903,
     "ordem_sequencial": 16
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-NOVA-46",
-    "distancia_acumulada_metros": 7593,
+    "parada_id": "OSM-9516583716",
+    "distancia_acumulada_metros": 6096,
     "ordem_sequencial": 17
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-9516583716",
-    "distancia_acumulada_metros": 7786,
+    "parada_id": "P-NOVA-47",
+    "distancia_acumulada_metros": 6096,
     "ordem_sequencial": 18
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-NOVA-47",
-    "distancia_acumulada_metros": 7786,
+    "parada_id": "P-NOVA-64",
+    "distancia_acumulada_metros": 6122,
     "ordem_sequencial": 19
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-NOVA-64",
-    "distancia_acumulada_metros": 7813,
+    "parada_id": "OSM-6027753258",
+    "distancia_acumulada_metros": 6203,
     "ordem_sequencial": 20
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-6027753258",
-    "distancia_acumulada_metros": 7894,
+    "parada_id": "P-NOVA-9",
+    "distancia_acumulada_metros": 6203,
     "ordem_sequencial": 21
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-NOVA-9",
-    "distancia_acumulada_metros": 7894,
+    "parada_id": "OSM-4451072601",
+    "distancia_acumulada_metros": 6479,
     "ordem_sequencial": 22
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-4451072601",
-    "distancia_acumulada_metros": 8170,
+    "parada_id": "OSM-501784915",
+    "distancia_acumulada_metros": 6620,
     "ordem_sequencial": 23
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501784915",
-    "distancia_acumulada_metros": 8310,
+    "parada_id": "OSM-501784916",
+    "distancia_acumulada_metros": 6854,
     "ordem_sequencial": 24
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501784916",
-    "distancia_acumulada_metros": 8545,
+    "parada_id": "OSM-501784909",
+    "distancia_acumulada_metros": 7188,
     "ordem_sequencial": 25
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501784909",
-    "distancia_acumulada_metros": 8878,
+    "parada_id": "OSM-501784911",
+    "distancia_acumulada_metros": 7638,
     "ordem_sequencial": 26
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501784911",
-    "distancia_acumulada_metros": 9328,
+    "parada_id": "VIRT-1059",
+    "distancia_acumulada_metros": 7859,
     "ordem_sequencial": 27
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-1059",
-    "distancia_acumulada_metros": 9549,
+    "parada_id": "VIRT-0132",
+    "distancia_acumulada_metros": 7967,
     "ordem_sequencial": 28
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-0132",
-    "distancia_acumulada_metros": 9658,
+    "parada_id": "VIRT-1060",
+    "distancia_acumulada_metros": 8078,
     "ordem_sequencial": 29
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-1060",
-    "distancia_acumulada_metros": 9769,
+    "parada_id": "OSM-502847235",
+    "distancia_acumulada_metros": 8507,
     "ordem_sequencial": 30
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-502847235",
-    "distancia_acumulada_metros": 10197,
+    "parada_id": "OSM-501215660",
+    "distancia_acumulada_metros": 8567,
     "ordem_sequencial": 31
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501215660",
-    "distancia_acumulada_metros": 10257,
+    "parada_id": "OSM-502846471",
+    "distancia_acumulada_metros": 8841,
     "ordem_sequencial": 32
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-502846471",
-    "distancia_acumulada_metros": 10532,
+    "parada_id": "OSM-501791602",
+    "distancia_acumulada_metros": 9404,
     "ordem_sequencial": 33
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501791602",
-    "distancia_acumulada_metros": 11094,
+    "parada_id": "OSM-501086748",
+    "distancia_acumulada_metros": 9549,
     "ordem_sequencial": 34
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501086748",
-    "distancia_acumulada_metros": 11239,
+    "parada_id": "OSM-501086754",
+    "distancia_acumulada_metros": 9640,
     "ordem_sequencial": 35
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501086754",
-    "distancia_acumulada_metros": 11330,
+    "parada_id": "OSM-10015221328",
+    "distancia_acumulada_metros": 9656,
     "ordem_sequencial": 36
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-10015221328",
-    "distancia_acumulada_metros": 11346,
+    "parada_id": "P-007",
+    "distancia_acumulada_metros": 9749,
     "ordem_sequencial": 37
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "P-007",
-    "distancia_acumulada_metros": 11440,
+    "parada_id": "OSM-501791613",
+    "distancia_acumulada_metros": 9810,
     "ordem_sequencial": 38
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501791613",
-    "distancia_acumulada_metros": 11500,
+    "parada_id": "OSM-501834687",
+    "distancia_acumulada_metros": 9868,
     "ordem_sequencial": 39
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501834687",
-    "distancia_acumulada_metros": 11558,
+    "parada_id": "OSM-501791618",
+    "distancia_acumulada_metros": 10005,
     "ordem_sequencial": 40
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501791618",
-    "distancia_acumulada_metros": 11696,
+    "parada_id": "VIRT-0137",
+    "distancia_acumulada_metros": 10390,
     "ordem_sequencial": 41
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-0137",
-    "distancia_acumulada_metros": 12080,
+    "parada_id": "OSM-573379319",
+    "distancia_acumulada_metros": 10776,
     "ordem_sequencial": 42
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-573379319",
-    "distancia_acumulada_metros": 12467,
+    "parada_id": "OSM-5235315406",
+    "distancia_acumulada_metros": 10979,
     "ordem_sequencial": 43
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-5235315406",
-    "distancia_acumulada_metros": 12669,
+    "parada_id": "OSM-1081990471",
+    "distancia_acumulada_metros": 11073,
     "ordem_sequencial": 44
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-1081990471",
-    "distancia_acumulada_metros": 12764,
+    "parada_id": "OSM-607752781",
+    "distancia_acumulada_metros": 12039,
     "ordem_sequencial": 45
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-607752781",
-    "distancia_acumulada_metros": 13730,
+    "parada_id": "OSM-607752806",
+    "distancia_acumulada_metros": 13428,
     "ordem_sequencial": 46
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-607752806",
-    "distancia_acumulada_metros": 15118,
+    "parada_id": "OSM-501253705",
+    "distancia_acumulada_metros": 13719,
     "ordem_sequencial": 47
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501253705",
-    "distancia_acumulada_metros": 15410,
+    "parada_id": "OSM-501253693",
+    "distancia_acumulada_metros": 13749,
     "ordem_sequencial": 48
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501253693",
-    "distancia_acumulada_metros": 15440,
+    "parada_id": "VIRT-0147",
+    "distancia_acumulada_metros": 14148,
     "ordem_sequencial": 49
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "VIRT-0147",
-    "distancia_acumulada_metros": 15839,
+    "parada_id": "OSM-501253544",
+    "distancia_acumulada_metros": 14294,
     "ordem_sequencial": 50
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501253544",
-    "distancia_acumulada_metros": 15984,
+    "parada_id": "OSM-501253537",
+    "distancia_acumulada_metros": 14426,
     "ordem_sequencial": 51
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "OSM-501253537",
-    "distancia_acumulada_metros": 16117,
+    "parada_id": "MAN-66803",
+    "distancia_acumulada_metros": 14532,
     "ordem_sequencial": 52
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "IDA",
-    "parada_id": "MAN-66803",
-    "distancia_acumulada_metros": 16223,
-    "ordem_sequencial": 53
-  },
-  {
-    "linha_id": "L-54",
-    "dia_semana": "dias_uteis_sabados",
-    "sentido": "IDA",
     "parada_id": "OSM-2807800129",
-    "distancia_acumulada_metros": 16860,
-    "ordem_sequencial": 54
+    "distancia_acumulada_metros": 15170,
+    "ordem_sequencial": 53
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-2807800129",
-    "distancia_acumulada_metros": 17251,
+    "distancia_acumulada_metros": 15561,
     "ordem_sequencial": 1
   },
   {
@@ -88588,7 +88580,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "MAN-66803",
-    "distancia_acumulada_metros": 17887,
+    "distancia_acumulada_metros": 16196,
     "ordem_sequencial": 2
   },
   {
@@ -88596,7 +88588,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501253537",
-    "distancia_acumulada_metros": 17993,
+    "distancia_acumulada_metros": 16302,
     "ordem_sequencial": 3
   },
   {
@@ -88604,7 +88596,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501253544",
-    "distancia_acumulada_metros": 18125,
+    "distancia_acumulada_metros": 16435,
     "ordem_sequencial": 4
   },
   {
@@ -88612,7 +88604,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501253693",
-    "distancia_acumulada_metros": 18692,
+    "distancia_acumulada_metros": 17002,
     "ordem_sequencial": 5
   },
   {
@@ -88620,7 +88612,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501253705",
-    "distancia_acumulada_metros": 18723,
+    "distancia_acumulada_metros": 17033,
     "ordem_sequencial": 6
   },
   {
@@ -88628,7 +88620,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-607752806",
-    "distancia_acumulada_metros": 19015,
+    "distancia_acumulada_metros": 17324,
     "ordem_sequencial": 7
   },
   {
@@ -88636,7 +88628,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-607752781",
-    "distancia_acumulada_metros": 20400,
+    "distancia_acumulada_metros": 18709,
     "ordem_sequencial": 8
   },
   {
@@ -88644,7 +88636,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-1081990471",
-    "distancia_acumulada_metros": 21366,
+    "distancia_acumulada_metros": 19675,
     "ordem_sequencial": 9
   },
   {
@@ -88652,7 +88644,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-5235315406",
-    "distancia_acumulada_metros": 21460,
+    "distancia_acumulada_metros": 19769,
     "ordem_sequencial": 10
   },
   {
@@ -88660,7 +88652,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501253811",
-    "distancia_acumulada_metros": 21782,
+    "distancia_acumulada_metros": 20091,
     "ordem_sequencial": 11
   },
   {
@@ -88668,7 +88660,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501086646",
-    "distancia_acumulada_metros": 22324,
+    "distancia_acumulada_metros": 20633,
     "ordem_sequencial": 12
   },
   {
@@ -88676,7 +88668,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501834687",
-    "distancia_acumulada_metros": 22464,
+    "distancia_acumulada_metros": 20774,
     "ordem_sequencial": 13
   },
   {
@@ -88684,7 +88676,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-007",
-    "distancia_acumulada_metros": 22580,
+    "distancia_acumulada_metros": 20890,
     "ordem_sequencial": 14
   },
   {
@@ -88692,7 +88684,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-10015221328",
-    "distancia_acumulada_metros": 22674,
+    "distancia_acumulada_metros": 20984,
     "ordem_sequencial": 15
   },
   {
@@ -88700,7 +88692,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501086748",
-    "distancia_acumulada_metros": 22780,
+    "distancia_acumulada_metros": 21090,
     "ordem_sequencial": 16
   },
   {
@@ -88708,7 +88700,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "VIRT-0163",
-    "distancia_acumulada_metros": 23054,
+    "distancia_acumulada_metros": 21364,
     "ordem_sequencial": 17
   },
   {
@@ -88716,7 +88708,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "VIRT-0340",
-    "distancia_acumulada_metros": 23157,
+    "distancia_acumulada_metros": 21467,
     "ordem_sequencial": 18
   },
   {
@@ -88724,7 +88716,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501152506",
-    "distancia_acumulada_metros": 23390,
+    "distancia_acumulada_metros": 21699,
     "ordem_sequencial": 19
   },
   {
@@ -88732,7 +88724,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-502846471",
-    "distancia_acumulada_metros": 23479,
+    "distancia_acumulada_metros": 21788,
     "ordem_sequencial": 20
   },
   {
@@ -88740,7 +88732,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501215669",
-    "distancia_acumulada_metros": 23772,
+    "distancia_acumulada_metros": 22081,
     "ordem_sequencial": 21
   },
   {
@@ -88748,7 +88740,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501215671",
-    "distancia_acumulada_metros": 23902,
+    "distancia_acumulada_metros": 22212,
     "ordem_sequencial": 22
   },
   {
@@ -88756,7 +88748,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "VIRT-0343",
-    "distancia_acumulada_metros": 24261,
+    "distancia_acumulada_metros": 22571,
     "ordem_sequencial": 23
   },
   {
@@ -88764,7 +88756,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "VIRT-0166",
-    "distancia_acumulada_metros": 24381,
+    "distancia_acumulada_metros": 22691,
     "ordem_sequencial": 24
   },
   {
@@ -88772,7 +88764,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "VIRT-0344",
-    "distancia_acumulada_metros": 24481,
+    "distancia_acumulada_metros": 22791,
     "ordem_sequencial": 25
   },
   {
@@ -88780,7 +88772,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501784911",
-    "distancia_acumulada_metros": 24663,
+    "distancia_acumulada_metros": 22973,
     "ordem_sequencial": 26
   },
   {
@@ -88788,7 +88780,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501784909",
-    "distancia_acumulada_metros": 25114,
+    "distancia_acumulada_metros": 23424,
     "ordem_sequencial": 27
   },
   {
@@ -88796,7 +88788,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501784916",
-    "distancia_acumulada_metros": 25447,
+    "distancia_acumulada_metros": 23757,
     "ordem_sequencial": 28
   },
   {
@@ -88804,7 +88796,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-501784915",
-    "distancia_acumulada_metros": 25682,
+    "distancia_acumulada_metros": 23991,
     "ordem_sequencial": 29
   },
   {
@@ -88812,7 +88804,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-10236563323",
-    "distancia_acumulada_metros": 26273,
+    "distancia_acumulada_metros": 24582,
     "ordem_sequencial": 30
   },
   {
@@ -88820,7 +88812,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-6188810762",
-    "distancia_acumulada_metros": 26352,
+    "distancia_acumulada_metros": 24661,
     "ordem_sequencial": 31
   },
   {
@@ -88828,7 +88820,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-6189111400",
-    "distancia_acumulada_metros": 26552,
+    "distancia_acumulada_metros": 24862,
     "ordem_sequencial": 32
   },
   {
@@ -88836,7 +88828,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-9516636622",
-    "distancia_acumulada_metros": 26774,
+    "distancia_acumulada_metros": 25083,
     "ordem_sequencial": 33
   },
   {
@@ -88844,7 +88836,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "MOV-5481977",
-    "distancia_acumulada_metros": 27074,
+    "distancia_acumulada_metros": 25384,
     "ordem_sequencial": 34
   },
   {
@@ -88852,7 +88844,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-63",
-    "distancia_acumulada_metros": 27113,
+    "distancia_acumulada_metros": 25422,
     "ordem_sequencial": 35
   },
   {
@@ -88860,7 +88852,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-6027753258",
-    "distancia_acumulada_metros": 27422,
+    "distancia_acumulada_metros": 25731,
     "ordem_sequencial": 36
   },
   {
@@ -88868,7 +88860,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-9",
-    "distancia_acumulada_metros": 27422,
+    "distancia_acumulada_metros": 25731,
     "ordem_sequencial": 37
   },
   {
@@ -88876,7 +88868,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-64",
-    "distancia_acumulada_metros": 27503,
+    "distancia_acumulada_metros": 25812,
     "ordem_sequencial": 38
   },
   {
@@ -88884,7 +88876,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-9516583716",
-    "distancia_acumulada_metros": 27529,
+    "distancia_acumulada_metros": 25839,
     "ordem_sequencial": 39
   },
   {
@@ -88892,7 +88884,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-47",
-    "distancia_acumulada_metros": 27529,
+    "distancia_acumulada_metros": 25839,
     "ordem_sequencial": 40
   },
   {
@@ -88900,7 +88892,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-9515359520",
-    "distancia_acumulada_metros": 27722,
+    "distancia_acumulada_metros": 26032,
     "ordem_sequencial": 41
   },
   {
@@ -88908,7 +88900,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-46",
-    "distancia_acumulada_metros": 27722,
+    "distancia_acumulada_metros": 26032,
     "ordem_sequencial": 42
   },
   {
@@ -88916,7 +88908,7 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "OSM-9515359512",
-    "distancia_acumulada_metros": 27859,
+    "distancia_acumulada_metros": 26168,
     "ordem_sequencial": 43
   },
   {
@@ -88924,95 +88916,95 @@
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
     "parada_id": "P-NOVA-45",
-    "distancia_acumulada_metros": 27859,
+    "distancia_acumulada_metros": 26168,
     "ordem_sequencial": 44
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "P-NOVA-62",
-    "distancia_acumulada_metros": 28171,
+    "parada_id": "OSM-2037540587",
+    "distancia_acumulada_metros": 27693,
     "ordem_sequencial": 45
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "P-NOVA-65",
-    "distancia_acumulada_metros": 28291,
+    "parada_id": "OSM-2037541744",
+    "distancia_acumulada_metros": 27696,
     "ordem_sequencial": 46
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-2037534692",
-    "distancia_acumulada_metros": 30321,
+    "parada_id": "OSM-2037536548",
+    "distancia_acumulada_metros": 27910,
     "ordem_sequencial": 47
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "VIRT-0235",
-    "distancia_acumulada_metros": 31228,
+    "parada_id": "OSM-2037534692",
+    "distancia_acumulada_metros": 28002,
     "ordem_sequencial": 48
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-505809928",
-    "distancia_acumulada_metros": 31514,
+    "parada_id": "VIRT-0235",
+    "distancia_acumulada_metros": 28929,
     "ordem_sequencial": 49
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-9531255260",
-    "distancia_acumulada_metros": 31816,
+    "parada_id": "OSM-505809928",
+    "distancia_acumulada_metros": 29214,
     "ordem_sequencial": 50
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-9531255267",
-    "distancia_acumulada_metros": 32147,
+    "parada_id": "OSM-9531255260",
+    "distancia_acumulada_metros": 29516,
     "ordem_sequencial": 51
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-9531244180",
-    "distancia_acumulada_metros": 32212,
+    "parada_id": "OSM-9531255267",
+    "distancia_acumulada_metros": 29847,
     "ordem_sequencial": 52
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-1904613416",
-    "distancia_acumulada_metros": 32812,
+    "parada_id": "OSM-9531244180",
+    "distancia_acumulada_metros": 29912,
     "ordem_sequencial": 53
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "OSM-1904613415",
-    "distancia_acumulada_metros": 32892,
+    "parada_id": "OSM-1904613416",
+    "distancia_acumulada_metros": 30512,
     "ordem_sequencial": 54
   },
   {
     "linha_id": "L-54",
     "dia_semana": "dias_uteis_sabados",
     "sentido": "VOLTA",
-    "parada_id": "P-014",
-    "distancia_acumulada_metros": 34066,
+    "parada_id": "OSM-1904613415",
+    "distancia_acumulada_metros": 30593,
     "ordem_sequencial": 55
   }
 ]

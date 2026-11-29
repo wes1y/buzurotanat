@@ -553,16 +553,27 @@
     }
     if (S.ferramenta === 'rotear') {
       ed.guia[ed.alvo].forEach((c, k) => {
+        const livre = ehGuiaLivre(c);
         const mk = L.marker([c[1], c[0]], {
           draggable: true,
           pane: 'pEdicao',
-          title: `Ponto-guia ${k + 1} — arraste para ajustar, botão direito remove`,
-          icon: L.divIcon({ className: 'ed-guia', html: String(k + 1), iconSize: [22, 22] })
+          title: livre
+            ? `Ponto-guia ${k + 1} — TRECHO LIVRE: chega aqui em linha reta, sem seguir a mão das ruas • Alt+clique volta a seguir as ruas`
+            : `Ponto-guia ${k + 1} — arraste para ajustar, botão direito remove • Alt+clique: trecho livre até aqui`,
+          icon: L.divIcon({ className: `ed-guia${livre ? ' ed-guia--livre' : ''}`, html: String(k + 1), iconSize: [22, 22] })
+        });
+        mk.on('click', ev => {
+          L.DomEvent.stop(ev);
+          if (!(ev.originalEvent || {}).altKey || !k) return;
+          // Alt+clique numa guia liga/desliga o trecho livre (da guia anterior até esta)
+          registrarPasso();
+          ed.guia[ed.alvo][k] = livre ? [c[0], c[1]] : [c[0], c[1], 'livre'];
+          rotear();
         });
         mk.on('dragstart', () => registrarPasso());
         mk.on('dragend', ev => {
           const ll = ev.target.getLatLng();
-          ed.guia[ed.alvo][k] = [arred(ll.lng), arred(ll.lat)];
+          ed.guia[ed.alvo][k] = livre ? [arred(ll.lng), arred(ll.lat), 'livre'] : [arred(ll.lng), arred(ll.lat)];
           rotear();
         });
         mk.on('contextmenu', ev => {
@@ -992,6 +1003,9 @@
     return guias.slice(0, -1).map((_, k) => (idx[k] >= 0 && idx[k + 1] >= 0 && idx[k + 1] > idx[k] ? coords.slice(idx[k], idx[k + 1] + 1) : null));
   }
 
+  /** Ponto-guia marcado como "trecho livre": o trecho que chega nele é reto, sem passar pelo roteador */
+  const ehGuiaLivre = g => Array.isArray(g) && g[2] === 'livre';
+
   async function executarRota() {
     if (!ed) return;
     const O = window.BuzuOtimizarRota;
@@ -1007,7 +1021,7 @@
     // trechos entre guias que não mudaram são mantidos como estão: só o que mexeu é refeito
     const antigas = (ed.ultimasGuias?.[alvo] || []).filter(coordValida);
     const pedacos = fatiarPorGuias(atual, antigas);
-    const chave = (a, b) => `${a[0]},${a[1]}|${b[0]},${b[1]}`;
+    const chave = (a, b) => `${a[0]},${a[1]}|${b[0]},${b[1]}${ehGuiaLivre(b) ? '|livre' : ''}`;
     const guardados = new Map();
     antigas.forEach((g, k) => {
       if (k < antigas.length - 1 && pedacos[k]) guardados.set(chave(g, antigas[k + 1]), pedacos[k]);
@@ -1020,6 +1034,11 @@
         const a = guias[k];
         const b = guias[k + 1];
         let pedaco = guardados.get(chave(a, b));
+        if (!pedaco && ehGuiaLivre(b)) {
+          // trecho livre: linha reta, para corredor de ônibus ou contramão liberada que o mapa de ruas não conhece
+          pedaco = [[a[0], a[1]], [b[0], b[1]]];
+          refeitos++;
+        }
         if (!pedaco) {
           // o rumo da rua nas pontas evita que o ponto "grude" na pista do sentido contrário
           const r = await O.rotearOsrm([a, b], [rumoNoTracado(atual, a), rumoNoTracado(atual, b)]);
@@ -1149,7 +1168,7 @@
     selecionar: '',
     vertices: () => `Editando a ${ed?.alvo === 'volta' ? 'VOLTA' : 'IDA'}: arraste os pontos • arraste os círculos do meio para criar ponto • botão direito ou Del apaga • 1/2 troca o sentido`,
     desenhar: () => `Clique para adicionar pontos no fim da ${ed?.alvo === 'volta' ? 'VOLTA' : 'IDA'} • Shift+clique adiciona no começo • Ctrl+Z desfaz`,
-    rotear: () => `Pelas ruas (${ed?.alvo === 'volta' ? 'VOLTA' : 'IDA'}): clique para adicionar pontos-guia • Ctrl+clique insere no meio • arraste para ajustar • botão direito remove`,
+    rotear: () => `Pelas ruas (${ed?.alvo === 'volta' ? 'VOLTA' : 'IDA'}): clique adiciona ponto-guia • Ctrl+clique insere no meio • Alt+clique = trecho livre (reta, ignora a mão da rua) • botão direito remove`,
     parada: 'Clique no mapa onde fica a nova parada',
     medir: 'Clique para medir distâncias • Esc limpa a medição'
   };
@@ -1228,6 +1247,11 @@
     } else if (S.ferramenta === 'rotear' && ed) {
       registrarPasso();
       const guias = ed.guia[ed.alvo];
+      // Alt+clique: trecho livre até este ponto (linha reta, sem seguir a mão das ruas)
+      if (oe.altKey) {
+        ll.push('livre');
+        oe.preventDefault?.();
+      }
       if ((oe.ctrlKey || oe.metaKey) && guias.length >= 2) {
         let melhor = guias.length;
         let menor = Infinity;
