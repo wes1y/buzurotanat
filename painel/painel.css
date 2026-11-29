@@ -569,3 +569,23 @@ tbody tr:hover { background: var(--superficie-2); }
 }
 .emp-card-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .emp-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+/* ---------- Tarifas, feriados e operação das linhas ---------- */
+.campo-check { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.campo-check label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.campo-check input[type="checkbox"] { width: 18px; height: 18px; }
+.campo-check small, .op-grade small { color: var(--texto-sec); font-size: 0.78rem; }
+.feriados-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.feriados-topo h2 { margin: 0; }
+.feriados-topo input[type="search"] { max-width: 260px; min-height: 34px; padding: 5px 10px; }
+.feriados-anos { display: flex; gap: 6px; }
+tr.linha-apagada td { opacity: 0.5; }
+tr.linha-hoje td { background: var(--destaque-suave); }
+.op-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; }
+.op-tabela-form input { min-height: 34px; padding: 5px 8px; }
+.op-tabela-form th { text-align: left; white-space: nowrap; }
+.op-tabela td { vertical-align: top; }
+.op-tabela small, .op-tabela .sub { color: var(--texto-sec); }
+@media (max-width: 760px) { .op-grade { grid-template-columns: 1fr 1fr; } }
+.feriados-grade { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1100px) { .feriados-grade { grid-template-columns: 1fr; } }

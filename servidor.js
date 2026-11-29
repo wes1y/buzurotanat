@@ -517,6 +517,23 @@ const servidor = http.createServer(async (req, res) => {
       );
 
       const quemPub = usuarioDaSessao(req) || 'admin';
+      // Tarifa e feriados são editados nas abas do painel, não no editor do mapa: um rascunho antigo
+      // do editor nunca desfaz o que foi salvo lá (regras gerais e a Tarifa Zero de cada linha).
+      try {
+        const atual = JSON.parse(fs.readFileSync(path.join(DADOS_DIR, 'linhas.json'), 'utf8'));
+        if (atual.regras) pacote.indice.regras = atual.regras;
+        else delete pacote.indice.regras;
+        const tarifaAtual = new Map((atual.linhas || []).map(l => [String(l.numero || '').toUpperCase(), l]));
+        for (const l of pacote.indice.linhas || []) {
+          const a = tarifaAtual.get(String(l.numero || '').toUpperCase());
+          if (!a) continue;
+          if (a.tarifa_zero) l.tarifa_zero = a.tarifa_zero;
+          else delete l.tarifa_zero;
+          if (a.tarifa) l.tarifa = a.tarifa;
+        }
+      } catch (_e) {
+        /* sem linhas.json anterior: publica como veio */
+      }
       const jsonLinhas = JSON.stringify(pacote.indice, null, 2);
       const jsonParadas = JSON.stringify(pacote.paradas, null, 2);
       fs.writeFileSync(path.join(DADOS_DIR, 'linhas.json'), jsonLinhas, 'utf8');

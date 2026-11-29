@@ -279,7 +279,180 @@ window.BuzuUtils = (function () {
     return [minLng, minLat, maxLng, maxLat];
   }
 
+  // ---------------------------------------------------------------- regras (tarifa e feriados)
+  // As regras ficam em dados/linhas.json → "regras" e são editadas no painel (abas Tarifas e
+  // Feriados). Sem nada configurado valem os padrões abaixo.
+  //   regras.tarifa   = { valor_padrao: 5.2, gratis_domingo: true }
+  //   regras.feriados = { extras: [{ data: 'MM-DD' | 'AAAA-MM-DD', nome, esfera }], desativados: [chave] }
+  // Tarifa Zero de uma linha todos os dias: campo "tarifa_zero": "sempre" na própria linha.
+  const TARIFA_PADRAO_REAIS = 5.2;
+  let regrasDefinidas = null;
+
+  /** O painel (que não carrega os dados do site) informa as regras por aqui */
+  function definirRegras(regras) {
+    regrasDefinidas = regras || {};
+  }
+
+  function regrasAtuais() {
+    return regrasDefinidas || window.BuzuDados?.obterEstado?.()?.indice?.regras || {};
+  }
+
+  function tarifaPadrao() {
+    const v = Number(regrasAtuais().tarifa?.valor_padrao);
+    return Number.isFinite(v) && v >= 0 ? v : TARIFA_PADRAO_REAIS;
+  }
+
+  /** Domingo é de Tarifa Zero (nas linhas que rodam aos domingos)? */
+  function domingoGratis() {
+    return regrasAtuais().tarifa?.gratis_domingo !== false;
+  }
+
+  /** Hoje é domingo no horário de Natal (UTC−3), não importa o fuso do aparelho */
+  function ehDomingoEmNatal(data = new Date()) {
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Fortaleza', weekday: 'short' }).format(data) === 'Sun';
+    } catch (_e) {
+      return data.getDay() === 0;
+    }
+  }
+
+  function linhaTemTarifaZeroSempre(linha) {
+    return linha?.tarifa_zero === 'sempre';
+  }
+
+  function linhaOperaAosDomingos(linha) {
+    return (linha?.dias_disponiveis || []).includes('domingos_feriados');
+  }
+
+  // ---------------------------------------------------------------- feriados de Natal/RN
+  /** Data de hoje no horário de Natal: { ano, mes, dia, iso: 'AAAA-MM-DD' } */
+  function dataEmNatal(data = new Date()) {
+    let iso;
+    try {
+      iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit' }).format(data);
+    } catch (_e) {
+      const p = n => String(n).padStart(2, '0');
+      iso = `${data.getFullYear()}-${p(data.getMonth() + 1)}-${p(data.getDate())}`;
+    }
+    const [ano, mes, dia] = iso.split('-').map(Number);
+    return { ano, mes, dia, iso };
+  }
+
+  /** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher) */
+  function domingoDePascoa(ano) {
+    const a = ano % 19;
+    const b = Math.floor(ano / 100);
+    const c = ano % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const mes = Math.floor((h + l - 7 * m + 114) / 31);
+    const dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(Date.UTC(ano, mes - 1, dia));
+  }
+
+  /**
+   * Feriados padrão de Natal: nacionais, do RN e municipais. "chave" identifica cada um para
+   * desativar no painel: 'MM-DD' para os de data fixa e 'pascoa±N' para os que dependem da Páscoa.
+   * Pontos facultativos (Carnaval, Quarta de Cinzas) não entram: dá para incluir no painel.
+   */
+  const FERIADOS_PADRAO = [
+    { chave: '01-01', nome: 'Confraternização Universal', esfera: 'nacional' },
+    { chave: '01-06', nome: 'Santos Reis, padroeiros de Natal', esfera: 'municipal' },
+    { chave: 'pascoa-2', nome: 'Sexta-feira da Paixão', esfera: 'nacional' },
+    { chave: '04-21', nome: 'Tiradentes', esfera: 'nacional' },
+    { chave: '05-01', nome: 'Dia do Trabalho', esfera: 'nacional' },
+    { chave: 'pascoa+60', nome: 'Corpus Christi', esfera: 'municipal' },
+    { chave: '09-07', nome: 'Independência do Brasil', esfera: 'nacional' },
+    { chave: '10-03', nome: 'Mártires de Cunhaú e Uruaçu', esfera: 'estadual' },
+    { chave: '10-12', nome: 'Nossa Senhora Aparecida', esfera: 'nacional' },
+    { chave: '11-02', nome: 'Finados', esfera: 'nacional' },
+    { chave: '11-15', nome: 'Proclamação da República', esfera: 'nacional' },
+    { chave: '11-20', nome: 'Dia Nacional de Zumbi e da Consciência Negra', esfera: 'nacional' },
+    { chave: '11-21', nome: 'Nossa Senhora da Apresentação, padroeira de Natal', esfera: 'municipal' },
+    { chave: '12-25', nome: 'Natal', esfera: 'nacional' }
+  ];
+
+  /**
+   * Feriados do ano já com as regras do painel: [{ data, nome, esfera, chave, origem, ativo }].
+   * Com opcoes.incluirDesativados os desligados também vêm (ativo: false), para o painel listar.
+   */
+  function feriadosDoAno(ano, opcoes = {}) {
+    const cfg = regrasAtuais().feriados || {};
+    const desativados = new Set((cfg.desativados || []).map(String));
+    const iso = d => d.toISOString().slice(0, 10);
+    const pascoa = domingoDePascoa(ano);
+    const dataDaChave = chave => {
+      const m = /^pascoa([+-]\d+)$/.exec(chave);
+      return m ? iso(new Date(pascoa.getTime() + Number(m[1]) * 86400000)) : `${ano}-${chave}`;
+    };
+    const lista = FERIADOS_PADRAO.map(f => ({ ...f, data: dataDaChave(f.chave), origem: 'padrao', ativo: !desativados.has(f.chave) }));
+    for (const ex of cfg.extras || []) {
+      const d = String(ex?.data || '');
+      let data = null;
+      if (/^\d{2}-\d{2}$/.test(d)) data = `${ano}-${d}`; // todo ano
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(`${ano}-`)) data = d; // só naquele ano
+      if (!data) continue;
+      lista.push({ chave: d, data, nome: String(ex.nome || 'Feriado'), esfera: ex.esfera || 'municipal', origem: 'painel', ativo: !desativados.has(d) });
+    }
+    return lista.filter(f => opcoes.incluirDesativados || f.ativo).sort((a, b) => a.data.localeCompare(b.data));
+  }
+
+  /** Feriado de hoje em Natal ({ data, nome, esfera }) ou null */
+  function feriadoEmNatal(data = new Date()) {
+    const hoje = dataEmNatal(data);
+    return feriadosDoAno(hoje.ano).find(f => f.data === hoje.iso) || null;
+  }
+
+  /**
+   * Como o sistema funciona hoje:
+   * - domingo: horários de domingo e Tarifa Zero (mesmo se também for feriado);
+   * - feriado em outro dia: frota e intervalos de domingo, mas tarifa normal;
+   * - demais dias: dias úteis e sábados.
+   */
+  function situacaoDoDia(data = new Date()) {
+    const domingo = ehDomingoEmNatal(data);
+    const feriado = feriadoEmNatal(data);
+    return {
+      domingo,
+      feriado,
+      diaSemana: domingo || feriado ? 'domingos_feriados' : 'dias_uteis_sabados',
+      tarifaZero: domingo && domingoGratis()
+    };
+  }
+
+  /** Tarifa da linha na data: { valor, gratis, motivo: 'sempre' | 'domingo' | 'padrao' } */
+  function tarifaDaLinha(linha, data = new Date()) {
+    if (linhaTemTarifaZeroSempre(linha)) return { valor: 0, gratis: true, motivo: 'sempre' };
+    if (domingoGratis() && ehDomingoEmNatal(data) && linhaOperaAosDomingos(linha)) return { valor: 0, gratis: true, motivo: 'domingo' };
+    return { valor: tarifaPadrao(), gratis: false, motivo: 'padrao' };
+  }
+
+  function formatarReais(valor) {
+    return `R$ ${Number(valor || 0).toFixed(2).replace('.', ',')}`;
+  }
+
   return {
+    dataEmNatal,
+    feriadosDoAno,
+    feriadoEmNatal,
+    situacaoDoDia,
+    ehDomingoEmNatal,
+    linhaTemTarifaZeroSempre,
+    linhaOperaAosDomingos,
+    tarifaDaLinha,
+    formatarReais,
+    tarifaPadrao,
+    domingoGratis,
+    definirRegras,
+    regrasAtuais,
+    FERIADOS_PADRAO,
     calcularDistanciaGeodesica,
     calcularCaminhada,
     formatarDistancia,

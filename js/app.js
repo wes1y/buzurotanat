@@ -79,6 +79,7 @@
     });
 
     window.addEventListener('hashchange', processarRotaHash);
+    aplicarDiaDoCalendario();
     await atualizarMapaEListagens(true);
     await processarRotaHash();
 
@@ -217,6 +218,45 @@
       secao.classList.toggle('secao-lista-linhas--expandida', novoEstado);
       secao.classList.toggle('secao-lista-linhas--collapsed', !novoEstado);
     });
+  }
+
+  /**
+   * Ao abrir o site, já escolhe o dia pelo calendário (domingo ou feriado → "Domingos e feriados"),
+   * marca o botão de hoje e explica a regra do dia. Um ?dia= no endereço continua valendo.
+   */
+  function aplicarDiaDoCalendario() {
+    const U = window.BuzuUtils;
+    const hoje = U.situacaoDoDia();
+    estadoUI.diaSemana = hoje.diaSemana;
+    document.querySelectorAll('.btn-dia[data-dia]').forEach(btn => {
+      const ehHoje = btn.getAttribute('data-dia') === hoje.diaSemana;
+      btn.setAttribute('aria-pressed', String(ehHoje));
+      btn.classList.toggle('btn-dia--hoje', ehHoje);
+      if (ehHoje && !btn.querySelector('.btn-dia__hoje')) btn.insertAdjacentHTML('beforeend', ' <span class="btn-dia__hoje">hoje</span>');
+    });
+    const status = document.getElementById('status-dia-ativo');
+    if (status) status.textContent = hoje.diaSemana === 'domingos_feriados' ? 'Domingos e feriados' : 'Dias úteis e sábados';
+
+    const tarifa = U.formatarReais(U.tarifaPadrao());
+    let texto = '';
+    if (hoje.domingo && hoje.feriado) {
+      texto = `<strong>Hoje é domingo e feriado (${U.escaparHtml(hoje.feriado.nome)}).</strong> Linhas com frota e horários de domingo${hoje.tarifaZero ? ' e <strong>Tarifa Zero</strong>' : `, tarifa de ${tarifa}`}.`;
+    } else if (hoje.domingo) {
+      texto = `<strong>Hoje é domingo.</strong> Linhas com frota e horários de domingo${hoje.tarifaZero ? ' e <strong>Tarifa Zero</strong> em todas as linhas que rodam hoje' : ''}.`;
+    } else if (hoje.feriado) {
+      texto = `<strong>Hoje é feriado: ${U.escaparHtml(hoje.feriado.nome)}.</strong> As linhas rodam com a frota e os horários de domingo, mas a tarifa é a normal, ${tarifa}.`;
+    }
+    const caixa = document.querySelector('.linha-dia-atendimento');
+    let aviso = document.getElementById('aviso-dia-hoje');
+    if (texto && caixa) {
+      if (!aviso) {
+        aviso = document.createElement('p');
+        aviso.id = 'aviso-dia-hoje';
+        aviso.className = 'aviso-dia-hoje';
+        caixa.appendChild(aviso);
+      }
+      aviso.innerHTML = `<i class="bi bi-calendar3" aria-hidden="true"></i><span>${texto}</span>`;
+    } else if (aviso) aviso.remove();
   }
 
   function configurarBotoesDiaSemana() {
@@ -1754,6 +1794,21 @@
     return Number.isInteger(v) ? formatarNumero(v) : `${Math.floor(v)} a ${Math.ceil(v)}`;
   }
 
+  /** Ficha "Tarifa" da página da linha: valor de hoje + a regra da Tarifa Zero que vale para ela */
+  function fichaTarifaHtml(linha) {
+    const U = window.BuzuUtils;
+    const t = U.tarifaDaLinha(linha);
+    let sub = '';
+    const feriado = U.feriadoEmNatal();
+    if (t.motivo === 'sempre') sub = 'Tarifa Zero todos os dias';
+    else if (t.motivo === 'domingo') sub = `Hoje é domingo: Tarifa Zero. Nos outros dias, ${U.formatarReais(U.tarifaPadrao())}`;
+    else if (feriado) sub = `Hoje é feriado (${U.escaparHtml(feriado.nome)}): tarifa normal. ${U.domingoGratis() && U.linhaOperaAosDomingos(linha) ? 'Grátis aos domingos.' : ''}`;
+    else if (U.domingoGratis() && U.linhaOperaAosDomingos(linha)) sub = 'Grátis aos domingos (feriados não)';
+    return `<div class="ficha__item"><span class="ficha__rotulo">Tarifa${t.gratis ? ' <span class="selo-gratis">Grátis</span>' : ''}</span><span class="ficha__valor ficha__valor--grande">${U.formatarReais(t.valor)}</span>${
+      sub ? `<small class="ficha__sub">${sub}</small>` : ''
+    }</div>`;
+  }
+
   /** "49 min", "1h38" */
   function formatarDuracaoMin(min) {
     const m = Math.round(min);
@@ -2612,7 +2667,7 @@
         ${avisoSituacaoRota(linha)}
 
         <div class="ficha">
-          <div class="ficha__item"><span class="ficha__rotulo">Tarifa</span><span class="ficha__valor ficha__valor--grande">R$ 5,20</span></div>
+          ${fichaTarifaHtml(linha)}
           <div class="ficha__item"><span class="ficha__rotulo">Tipo</span><span class="ficha__valor">${esc(categoriaComLetra(linha))}</span></div>
           <div class="ficha__item"><span class="ficha__rotulo">Região</span><span class="ficha__valor">${esc(regiaoDaLinha(linha))}</span></div>
           <div class="ficha__item"><span class="ficha__rotulo">Ônibus</span><span class="ficha__valor">${esc(op?.veiculo || '—')}</span></div>
