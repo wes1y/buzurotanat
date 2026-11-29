@@ -589,7 +589,48 @@ function criarPainel(opcoes) {
     const agora = Date.now();
     return lerAvisos()
       .filter(a => a.ativo && (!a.inicio || Date.parse(a.inicio) <= agora) && (!a.fim || Date.parse(a.fim) >= agora))
-      .map(({ id, titulo, mensagem, tipo, link, linkTexto }) => ({ id, titulo, mensagem, tipo, link, linkTexto }));
+      .map(({ id, titulo, mensagem, tipo, link, linkTexto, linhas, paginaInicial }) => ({
+        id,
+        titulo,
+        mensagem,
+        tipo,
+        link,
+        linkTexto,
+        linhas: Array.isArray(linhas) ? linhas : [],
+        // avisos antigos (sem o campo) continuam na página inicial
+        paginaInicial: paginaInicial !== false || !Array.isArray(linhas) || !linhas.length
+      }));
+  }
+
+  // ----- atendimento (perguntas, correções, erros e sugestões enviados pelo site) -----
+  const TIPOS_ATENDIMENTO = ['duvida', 'correcao', 'erro', 'sugestao', 'elogio', 'outro'];
+  const STATUS_ATENDIMENTO = ['novo', 'em_andamento', 'respondido', 'encaminhado_sttu', 'arquivado'];
+  const CONFIG_ATENDIMENTO_PADRAO = {
+    contatoSttu:
+      'Para urgências (segurança, acidente, ônibus que não passou) ou reclamação formal sobre o serviço, procure os canais oficiais da STTU / Prefeitura do Natal.',
+    prazoDias: 5
+  };
+  const limiteAtendimentoIp = new Map(); // ip -> { hora, qtd } (só em memória)
+
+  function lerAtendimentos() {
+    const l = armazem.lerJson('atendimento.json', []);
+    return Array.isArray(l) ? l : [];
+  }
+
+  function configAtendimento() {
+    return { ...CONFIG_ATENDIMENTO_PADRAO, ...(armazem.lerJson('atendimento-config.json', {}) || {}) };
+  }
+
+  /** Protocolo curto e difícil de adivinhar (sem letras que confundem: 0/O, 1/I) */
+  function novoProtocolo(existentes) {
+    const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (;;) {
+      const bytes = crypto.randomBytes(8);
+      let cod = '';
+      for (const b of bytes) cod += alfabeto[b % alfabeto.length];
+      const protocolo = `BR-${cod.slice(0, 4)}-${cod.slice(4)}`;
+      if (!existentes.has(protocolo)) return protocolo;
+    }
   }
 
   function validarAviso(corpo) {
@@ -608,6 +649,10 @@ function criarPainel(opcoes) {
       tipo,
       link,
       linkTexto: textoLimpo(corpo.linkTexto, 40),
+      linhas: Array.isArray(corpo.linhas)
+        ? [...new Set(corpo.linhas.map(x => textoLimpo(x, 20).toUpperCase()).filter(Boolean))].slice(0, 120)
+        : [],
+      paginaInicial: corpo.paginaInicial !== false,
       inicio: data(corpo.inicio),
       fim: data(corpo.fim),
       ativo: Boolean(corpo.ativo)
@@ -856,6 +901,101 @@ function criarPainel(opcoes) {
       return true;
     }
 
+    if (p === '/api/atendimento/info' && metodo === 'GET') {
+      const c = configAtendimento();
+      json(res, 200, { ok: true, contatoSttu: c.contatoSttu, prazoDias: c.prazoDias }, { 'Cache-Control': 'no-cache' });
+      return true;
+    }
+
+    if (p === '/api/atendimento' && metodo === 'POST') {
+      if (!origemConfiavel(req)) {
+        json(res, 403, { ok: false, erro: 'Origem não permitida.' });
+        return true;
+      }
+      const hora = Math.floor(Date.now() / 3600000);
+      const lim = limiteAtendimentoIp.get(ip);
+      if (lim && lim.hora === hora && lim.qtd >= 6) {
+        json(res, 429, { ok: false, erro: 'Muitas mensagens em pouco tempo. Tente de novo mais tarde.' });
+        return true;
+      }
+      let corpo;
+      try {
+        corpo = await lerCorpo(req, 16 * 1024);
+      } catch (_e) {
+        json(res, 400, { ok: false, erro: 'Mensagem grande demais.' });
+        return true;
+      }
+      // campo escondido: só robô preenche
+      if (textoLimpo(corpo.site, 200)) {
+        json(res, 200, { ok: true, protocolo: 'BR-0000-0000' });
+        return true;
+      }
+      const mensagem = textoLimpo(corpo.mensagem, 2000);
+      const email = textoLimpo(corpo.email, 120).toLowerCase();
+      if (mensagem.length < 10) {
+        json(res, 400, { ok: false, erro: 'Escreva a mensagem com pelo menos 10 caracteres.' });
+        return true;
+      }
+      if (email && !/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(email)) {
+        json(res, 400, { ok: false, erro: 'O e-mail parece incompleto. Confira ou deixe em branco.' });
+        return true;
+      }
+      if (!corpo.consentimento) {
+        json(res, 400, { ok: false, erro: 'Marque a autorização para usarmos os dados só para responder.' });
+        return true;
+      }
+      limiteAtendimentoIp.set(ip, { hora, qtd: lim && lim.hora === hora ? lim.qtd + 1 : 1 });
+      if (limiteAtendimentoIp.size > 5000) limiteAtendimentoIp.clear();
+
+      const lista = lerAtendimentos();
+      const agora = new Date().toISOString();
+      const registro = {
+        id: idAleatorio(),
+        protocolo: novoProtocolo(new Set(lista.map(a => a.protocolo))),
+        tipo: TIPOS_ATENDIMENTO.includes(corpo.tipo) ? corpo.tipo : 'outro',
+        mensagem,
+        linha: textoLimpo(corpo.linha, 20).toUpperCase(),
+        local: textoLimpo(corpo.local, 160),
+        nome: textoLimpo(corpo.nome, 80),
+        email,
+        pagina: textoLimpo(corpo.pagina, 200),
+        dispositivo: resumoDispositivo(req.headers['user-agent'] || ''),
+        status: 'novo',
+        criadoEm: agora,
+        atualizadoEm: agora,
+        resposta: '',
+        respondidoEm: '',
+        respondidoPor: '',
+        notaInterna: ''
+      };
+      lista.unshift(registro);
+      armazem.gravarJson('atendimento.json', lista.slice(0, 3000));
+      registrarAuditoria('ATENDIMENTO_RECEBIDO', ip, `Nova mensagem ${registro.protocolo} (${registro.tipo}${registro.linha ? `, linha ${registro.linha}` : ''})`, 'site');
+      json(res, 200, { ok: true, protocolo: registro.protocolo, prazoDias: configAtendimento().prazoDias });
+      return true;
+    }
+
+    if (p.startsWith('/api/atendimento/protocolo/') && metodo === 'GET') {
+      const cod = decodeURIComponent(p.slice('/api/atendimento/protocolo/'.length)).trim().toUpperCase();
+      const a = /^BR-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(cod) ? lerAtendimentos().find(x => x.protocolo === cod) : null;
+      if (!a) {
+        json(res, 404, { ok: false, erro: 'Protocolo não encontrado. Confira as letras e números.' });
+        return true;
+      }
+      // só o necessário para a pessoa acompanhar: sem nome, e-mail ou anotações internas
+      json(res, 200, {
+        ok: true,
+        protocolo: a.protocolo,
+        tipo: a.tipo,
+        linha: a.linha,
+        status: a.status,
+        criadoEm: a.criadoEm,
+        resposta: a.status === 'respondido' || a.status === 'encaminhado_sttu' ? a.resposta : '',
+        respondidoEm: a.respondidoEm
+      });
+      return true;
+    }
+
     if (p === '/api/evento' && metodo === 'POST') {
       // estatística anônima: nada que identifique a pessoa é guardado
       const minuto = Math.floor(Date.now() / 60000);
@@ -1098,6 +1238,61 @@ function criarPainel(opcoes) {
         armazem.gravarJson('avisos.json', lista.filter(a => a.id !== corpo.id));
         if (alvo) registrarAuditoria('AVISO_EXCLUIDO', ip, `Excluiu o aviso "${alvo.titulo || ''}"`, quem);
         json(res, 200, { ok: true });
+        return true;
+      }
+
+      if (p === '/api/painel/atendimento' && metodo === 'GET') {
+        json(res, 200, { ok: true, itens: lerAtendimentos(), config: configAtendimento() });
+        return true;
+      }
+
+      if (p === '/api/painel/atendimento/atualizar' && metodo === 'POST') {
+        const corpo = await lerCorpo(req, 32 * 1024);
+        const lista = lerAtendimentos();
+        const a = lista.find(x => x.id === corpo.id);
+        if (!a) {
+          json(res, 404, { ok: false, erro: 'Mensagem não encontrada.' });
+          return true;
+        }
+        const agora = new Date().toISOString();
+        if (STATUS_ATENDIMENTO.includes(corpo.status)) a.status = corpo.status;
+        if (typeof corpo.resposta === 'string') {
+          const nova = textoLimpo(corpo.resposta, 3000);
+          if (nova && nova !== a.resposta) {
+            a.respondidoEm = agora;
+            a.respondidoPor = quem;
+          }
+          a.resposta = nova;
+        }
+        if (typeof corpo.notaInterna === 'string') a.notaInterna = textoLimpo(corpo.notaInterna, 1000);
+        a.atualizadoEm = agora;
+        a.atualizadoPor = quem;
+        armazem.gravarJson('atendimento.json', lista);
+        registrarAuditoria('ATENDIMENTO_ATUALIZADO', ip, `${a.protocolo}: ${a.status}`, quem);
+        json(res, 200, { ok: true, item: a });
+        return true;
+      }
+
+      if (p === '/api/painel/atendimento/excluir' && metodo === 'POST') {
+        const corpo = await lerCorpo(req);
+        const lista = lerAtendimentos();
+        const a = lista.find(x => x.id === corpo.id);
+        armazem.gravarJson('atendimento.json', lista.filter(x => x.id !== corpo.id));
+        if (a) registrarAuditoria('ATENDIMENTO_EXCLUIDO', ip, `Excluiu a mensagem ${a.protocolo}`, quem);
+        json(res, 200, { ok: true });
+        return true;
+      }
+
+      if (p === '/api/painel/atendimento/config' && metodo === 'POST') {
+        const corpo = await lerCorpo(req, 8 * 1024);
+        const prazo = Math.round(Number(corpo.prazoDias));
+        const config = {
+          contatoSttu: textoLimpo(corpo.contatoSttu, 600) || CONFIG_ATENDIMENTO_PADRAO.contatoSttu,
+          prazoDias: Number.isFinite(prazo) && prazo >= 1 && prazo <= 60 ? prazo : CONFIG_ATENDIMENTO_PADRAO.prazoDias
+        };
+        armazem.gravarJson('atendimento-config.json', config);
+        registrarAuditoria('ATENDIMENTO_CONFIG', ip, 'Alterou o texto de contato da STTU / prazo de resposta', quem);
+        json(res, 200, { ok: true, config });
         return true;
       }
 
