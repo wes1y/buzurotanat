@@ -332,6 +332,8 @@ function criarBanco() {
       const destinosAdmin = {
         'admin/avisos.json': path.join(PASTA_ADMIN, 'avisos.json'),
         'admin/notas.json': path.join(PASTA_ADMIN, 'notas.json'),
+        'admin/atendimento.json': path.join(PASTA_ADMIN, 'atendimento.json'),
+        'admin/atendimento-config.json': path.join(PASTA_ADMIN, 'atendimento-config.json'),
         'admin/estatisticas.json': path.join(PASTA_ADMIN, 'estatisticas.json'),
         'admin/acessos.jsonl': path.join(PASTA_ADMIN, 'acessos.jsonl'),
         'dados/auditoria-admin.jsonl': ARQ_AUDITORIA

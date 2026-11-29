@@ -133,3 +133,23 @@ Regra do dia no site: domingo = horários de domingo e Tarifa Zero (mesmo se for
 outro dia = frota e horários de domingo com tarifa normal. O site já abre no dia certo.
 
 A publicação pelo editor do mapa nunca desfaz as regras e a Tarifa Zero das linhas salvas nessas abas.
+
+## Avisos por linha
+
+Na aba **Avisos do site**, em *Onde aparece*, escolha a página inicial e/ou as linhas. O aviso de uma
+linha aparece no topo da página dela e a linha ganha o selo **Aviso** na lista.
+
+## Atendimento (Fale com a gente)
+
+O botão de balão no topo do site e o botão **Avisar a equipe** nas páginas de linha e de parada abrem
+um formulário: dúvida, correção, erro no site, sugestão, elogio ou outro, com linha e local opcionais.
+Nome e e-mail são opcionais; a pessoa recebe um **protocolo** (BR-XXXX-XXXX) e acompanha a resposta
+pelo próprio site ("Acompanhar pelo protocolo"). Não há conta nem login.
+
+No painel, a aba **Atendimento** lista as mensagens (com contador das novas no menu). Ao abrir uma, ela
+passa a *Em andamento*; a resposta salva aparece no protocolo, e **Salvar e responder por e-mail** abre
+o seu programa de e-mail com a resposta pronta (o BuzuRota não envia e-mails sozinho). Há modelos de
+resposta, inclusive para orientar a procurar a STTU, cujo texto é editável no fim da aba.
+
+Guardado em `dados-admin/atendimento.json` (e no banco). Proteções: campo invisível contra robôs,
+limite de 6 mensagens por hora por IP e o protocolo não mostra nome nem e-mail.

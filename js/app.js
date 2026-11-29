@@ -116,6 +116,52 @@
     }
   }
 
+  // Avisos da equipe: os de página inicial aparecem no topo; os de linhas, na página de cada linha
+  let avisosPublicos = [];
+  const ICONES_AVISO = { info: 'bi-info-circle-fill', alerta: 'bi-exclamation-triangle-fill', urgente: 'bi-exclamation-octagon-fill', sucesso: 'bi-check-circle-fill' };
+
+  function avisosDaLinha(numero) {
+    const n = String(numero || '').toUpperCase();
+    return avisosPublicos.filter(a => Array.isArray(a.linhas) && a.linhas.includes(n));
+  }
+
+  function blocoAvisosLinha(linha) {
+    const avisos = avisosDaLinha(linha.numero);
+    if (!avisos.length) return '';
+    const esc = window.BuzuUtils.escaparHtml;
+    return `<div class="avisos-linha">${avisos
+      .map(a => {
+        const tipo = ICONES_AVISO[a.tipo] ? a.tipo : 'info';
+        const link =
+          a.link && (/^https:\/\//i.test(a.link) || /^[/#]/.test(a.link))
+            ? `<a href="${esc(a.link)}"${/^https:/i.test(a.link) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(a.linkTexto || 'Saiba mais')}</a>`
+            : '';
+        return `<div class="aviso-publico aviso-publico--${tipo} aviso-publico--linha" role="${tipo === 'urgente' ? 'alert' : 'note'}">
+          <i class="bi ${ICONES_AVISO[tipo]}" aria-hidden="true"></i>
+          <div class="aviso-publico__texto">
+            ${a.titulo ? `<strong>${esc(a.titulo)}</strong>` : ''}
+            ${a.mensagem ? `<span>${esc(a.mensagem)}</span>` : ''}
+            ${link}
+            <span class="aviso-publico__origem">Aviso da equipe BuzuRota para a linha ${esc(linha.numero)}</span>
+          </div>
+        </div>`;
+      })
+      .join('')}</div>`;
+  }
+
+  /** Selo "Aviso" nos cartões da lista de linhas que têm comunicado ativo */
+  function marcarLinhasComAviso(raiz = document) {
+    if (!avisosPublicos.some(a => a.linhas?.length)) return;
+    raiz.querySelectorAll('a.cartao-linha[href^="#/linha/"]').forEach(a => {
+      const numero = decodeURIComponent(a.getAttribute('href').replace('#/linha/', ''));
+      if (!avisosDaLinha(numero).length || a.querySelector('.selo-aviso-linha')) return;
+      a.querySelector('.cartao-linha__meta')?.insertAdjacentHTML(
+        'beforeend',
+        '<span class="selo-aviso-linha"><i class="bi bi-megaphone" aria-hidden="true"></i> Aviso</span>'
+      );
+    });
+  }
+
   async function carregarAvisosPublicos() {
     let avisos = [];
     try {
@@ -124,8 +170,11 @@
     } catch (_e) {
       return;
     }
+    avisosPublicos = avisos.filter(a => a && a.id);
+    marcarLinhasComAviso();
+    if (estadoUI.linhaSelecionadaId && avisosDaLinha(estadoUI.linhaSelecionadaId).length) renderizarVisaoDetalheLinha(estadoUI.linhaSelecionadaId);
     const fechados = new Set(lerAvisosFechados());
-    const visiveis = avisos.filter(a => a && a.id && !fechados.has(a.id));
+    const visiveis = avisos.filter(a => a && a.id && a.paginaInicial !== false && !fechados.has(a.id));
     if (!visiveis.length) return;
     const ancora = document.querySelector('.aviso-independencia');
     if (!ancora) return;
@@ -2034,6 +2083,7 @@
       if (fatia.length === 0) return;
 
       listaEl.insertAdjacentHTML('beforeend', fatia.map(montarHtmlCartao).join(''));
+      marcarLinhasComAviso(listaEl);
       renderizados += fatia.length;
       qtdLinhasRenderizadasLista = renderizados;
 
@@ -2665,6 +2715,7 @@
         </div>
 
         ${avisoSituacaoRota(linha)}
+        ${blocoAvisosLinha(linha)}
 
         <div class="ficha">
           ${fichaTarifaHtml(linha)}
@@ -2699,6 +2750,11 @@
           <ol class="ruas" id="tbody-itinerario-rumo">${montarListaRuas('IDA')}</ol>
           <p class="nota-fonte">A ordem das paradas foi calculada a partir do traçado de cada sentido. Confira sempre a sinalização no ponto. Toque em uma rua para vê-la no mapa.</p>
         </section>
+
+        <div class="reportar-linha">
+          <span>Viu algo errado nesta linha (rota, parada, horário) ou tem uma dúvida?</span>
+          <button type="button" class="btn-secundario" data-atendimento="correcao" data-linha="${esc(linha.numero)}"><i class="bi bi-flag" aria-hidden="true"></i> Avisar a equipe</button>
+        </div>
       </div>
     `;
 
@@ -2988,6 +3044,11 @@
               .join('');
           })()}
         </ul>
+
+        <div class="reportar-linha" style="margin-top:14px;">
+          <span>Esta parada está no lugar errado, com nome errado ou não existe mais?</span>
+          <button type="button" class="btn-secundario" data-atendimento="correcao" data-local="${window.BuzuUtils.escaparHtml(`Parada: ${props.nome || props.id}`)}"><i class="bi bi-flag" aria-hidden="true"></i> Avisar a equipe</button>
+        </div>
 
         ${
           (props.integracoes_descricao || []).length > 0

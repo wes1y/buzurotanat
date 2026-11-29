@@ -589,3 +589,12 @@ tr.linha-hoje td { background: var(--destaque-suave); }
 @media (max-width: 760px) { .op-grade { grid-template-columns: 1fr 1fr; } }
 .feriados-grade { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1100px) { .feriados-grade { grid-template-columns: 1fr; } }
+.atend-filtros { display: flex; gap: 8px; flex-wrap: wrap; }
+.atend-filtros select, .atend-filtros input { width: auto; min-height: 34px; padding: 5px 10px; font-size: 0.86rem; }
+.atend-filtros input { min-width: 220px; }
+.atend-item { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--borda); cursor: pointer; color: inherit; font: inherit; }
+.atend-item:hover, .atend-item--sel { background: var(--destaque-suave); }
+.atend-resumo { font-size: 0.88rem; }
+.atend-dados { margin-bottom: 10px; }
+.atend-mensagem { padding: 12px 14px; border-radius: 10px; background: var(--superficie-2, rgba(127,127,127,.08)); border: 1px solid var(--borda); white-space: normal; line-height: 1.5; }
+.menu-contador { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--perigo); color: #fff; font-size: 0.72rem; font-weight: 800; text-align: center; }

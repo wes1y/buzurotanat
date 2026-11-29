@@ -169,15 +169,29 @@
     $('#btn-menu').setAttribute('aria-expanded', String(aberto));
   });
 
-  const ABAS = { visao: abaVisao, interacoes: abaInteracoes, empresas: abaEmpresas, tarifas: abaTarifas, feriados: abaFeriados, operacao: () => abaOperacao(), mudancas: abaMudancas, avisos: abaAvisos, log: abaLog, acessos: abaAcessos, notas: abaNotas, perfil: abaPerfil };
-  const TITULOS = { visao: 'Visão geral', interacoes: 'Interações', empresas: 'Empresas operadoras', tarifas: 'Tarifas', feriados: 'Feriados', operacao: 'Operação das linhas', mudancas: 'Mudanças nos dados', avisos: 'Avisos do site', log: 'Log de alterações', acessos: 'Acessos e segurança', notas: 'Notas da equipe', perfil: 'Meu perfil' };
+  const ABAS = { visao: abaVisao, interacoes: abaInteracoes, empresas: abaEmpresas, tarifas: abaTarifas, feriados: abaFeriados, atendimento: () => abaAtendimento(), operacao: () => abaOperacao(), mudancas: abaMudancas, avisos: abaAvisos, log: abaLog, acessos: abaAcessos, notas: abaNotas, perfil: abaPerfil };
+  const TITULOS = { visao: 'Visão geral', interacoes: 'Interações', empresas: 'Empresas operadoras', tarifas: 'Tarifas', feriados: 'Feriados', atendimento: 'Atendimento', operacao: 'Operação das linhas', mudancas: 'Mudanças nos dados', avisos: 'Avisos do site', log: 'Log de alterações', acessos: 'Acessos e segurança', notas: 'Notas da equipe', perfil: 'Meu perfil' };
 
   window.addEventListener('hashchange', () => {
     if (usuarioAtual) abrirAba(location.hash.slice(1));
   });
 
+  /** Número de mensagens novas do atendimento no menu lateral */
+  function atualizarContadorAtendimento() {
+    api('/api/painel/atendimento')
+      .then(r => {
+        const n = (r.itens || []).filter(i => i.status === 'novo').length;
+        const el = document.getElementById('contador-atendimento');
+        if (!el) return;
+        el.textContent = String(n);
+        el.hidden = !n;
+      })
+      .catch(() => {});
+  }
+
   async function abrirAba(nome) {
     if (!ABAS[nome]) nome = 'visao';
+    atualizarContadorAtendimento();
     menu.classList.remove('aberto');
     $('#btn-menu').setAttribute('aria-expanded', 'false');
     menu.querySelectorAll('a[data-aba]').forEach(a => {
@@ -1182,12 +1196,22 @@
     return d.toISOString().slice(0, 16);
   };
 
-  async function abaAvisos(editarId = null) {
-    const r = await api('/api/painel/avisos');
+  async function abaAvisos(editarId = null, linhaInicial = '') {
+    const [r, rl] = await Promise.all([api('/api/painel/avisos'), api('/api/painel/regras')]);
+    const todasLinhas = (rl.linhas || []).slice().sort((a, b) => a.numero.localeCompare(b.numero, 'pt-BR', { numeric: true }));
     const emEdicao = r.avisos.find(a => a.id === editarId) || null;
-    const v = emEdicao || { tipo: 'info', ativo: true };
+    const v = emEdicao || { tipo: 'info', ativo: true, paginaInicial: !linhaInicial, linhas: linhaInicial ? [linhaInicial] : [] };
+    const linhasAviso = new Set(Array.isArray(v.linhas) ? v.linhas : []);
+    const naInicial = v.paginaInicial !== false || !linhasAviso.size;
+    const ondeTexto = a => {
+      const ls = Array.isArray(a.linhas) ? a.linhas : [];
+      const partes = [];
+      if (a.paginaInicial !== false || !ls.length) partes.push('Página inicial');
+      if (ls.length) partes.push(`Linhas: ${ls.join(', ')}`);
+      return partes.join(' • ');
+    };
     alvo.innerHTML = `
-      ${cabecalho('Avisos do site', 'Mensagens que aparecem no topo do site para todo mundo (ex.: mudança de itinerário, obra, feriado). Cada pessoa pode fechar o aviso.')}
+      ${cabecalho('Avisos do site', 'Mensagens para a página inicial (todo mundo vê) ou para linhas específicas (aparecem no topo da página da linha e com o selo "Aviso" na lista).')}
       <div class="grade grade--2">
         <section class="cartao">
           <h2><i class="bi bi-${emEdicao ? 'pencil' : 'plus-circle'}" aria-hidden="true"></i>${emEdicao ? 'Editar aviso' : 'Novo aviso'}</h2>
@@ -1202,6 +1226,18 @@
             <div><label for="av-fim">Mostrar até</label><input id="av-fim" type="datetime-local" value="${paraCampoData(v.fim)}"></div>
             <div><label for="av-link-texto">Texto do link</label><input id="av-link-texto" maxlength="40" value="${esc(v.linkTexto)}" placeholder="Saiba mais"></div>
             <div class="check-linha"><input id="av-ativo" type="checkbox"${v.ativo ? ' checked' : ''}><label for="av-ativo">Aviso ligado</label></div>
+            <div class="inteira">
+              <label>Onde aparece</label>
+              <div class="check-linha"><input id="av-inicial" type="checkbox"${naInicial ? ' checked' : ''}><label for="av-inicial">Página inicial do site</label></div>
+              <div class="emp-linhas-box">
+                <div class="emp-linhas-topo">
+                  <input id="av-busca-linha" type="search" placeholder="Linhas: filtre por número ou nome…" aria-label="Filtrar linhas">
+                  <select id="av-filtro-linha" aria-label="Mostrar"><option value="todas">Todas</option><option value="sel">Só marcadas</option></select>
+                </div>
+                <div class="emp-linhas-atalhos"><button type="button" class="btn btn--peq" id="av-limpar-linhas">Nenhuma linha</button><span id="av-qtd-linhas" class="etiqueta etiqueta--info"></span></div>
+                <div id="av-linhas-grade" class="emp-linhas-grade"></div>
+              </div>
+            </div>
             <div class="inteira"><div id="previa-aviso" class="previa-aviso" aria-live="polite"></div></div>
             <div class="inteira acoes-form">
               <button type="submit" class="btn btn--primario"><i class="bi bi-check2" aria-hidden="true"></i> ${emEdicao ? 'Salvar alterações' : 'Publicar aviso'}</button>
@@ -1218,6 +1254,7 @@
                     a => `<div class="item-lista"><div class="item-lista__corpo">
                 <div class="item-lista__titulo">${esc(a.titulo || '(sem título)')} ${situacaoAviso(a)} <span class="etiqueta etiqueta--info">${esc(TIPOS_AVISO[a.tipo] || a.tipo)}</span></div>
                 <div>${esc(a.mensagem)}</div>
+                <div class="item-lista__meta"><i class="bi bi-geo-alt"></i> ${esc(ondeTexto(a))}</div>
                 <div class="item-lista__meta">Criado por ${esc(a.criadoPor)} em ${fmtData(a.criadoEm)}${a.atualizadoPor && a.atualizadoEm !== a.criadoEm ? ` • editado por ${esc(a.atualizadoPor)} ${relativo(a.atualizadoEm)}` : ''}${a.inicio || a.fim ? ` • ${a.inicio ? `de ${fmtData(a.inicio)}` : ''} ${a.fim ? `até ${fmtData(a.fim)}` : ''}` : ''}</div>
               </div><div class="item-lista__acoes">
                 <button type="button" class="btn btn--peq" data-editar="${esc(a.id)}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
@@ -1239,7 +1276,40 @@
       linkTexto: $('#av-link-texto').value,
       inicio: $('#av-inicio').value ? new Date($('#av-inicio').value).toISOString() : '',
       fim: $('#av-fim').value ? new Date($('#av-fim').value).toISOString() : '',
-      ativo: $('#av-ativo').checked
+      ativo: $('#av-ativo').checked,
+      paginaInicial: $('#av-inicial').checked,
+      linhas: [...linhasAviso]
+    });
+    const desenharLinhasAviso = () => {
+      const termo = ($('#av-busca-linha').value || '').trim().toLowerCase();
+      const so = $('#av-filtro-linha').value === 'sel';
+      const vis = todasLinhas.filter(l => (!so || linhasAviso.has(l.numero)) && (!termo || `${l.numero} ${l.nome}`.toLowerCase().includes(termo)));
+      $('#av-linhas-grade').innerHTML = vis.length
+        ? vis
+            .map(
+              l => `<label class="emp-linha-item${linhasAviso.has(l.numero) ? ' selecionada' : ''}" title="${esc(`${l.numero} — ${l.nome}`)}">
+            <input type="checkbox" data-linha-av="${esc(l.numero)}"${linhasAviso.has(l.numero) ? ' checked' : ''}>
+            <span class="emp-linha-item__info"><span class="emp-linha-item__num"><span class="emp-ponto-cor" data-cor="${esc(l.cor)}"></span>${esc(l.numero)}</span><span class="emp-linha-item__nome">${esc(l.nome)}</span></span>
+          </label>`
+            )
+            .join('')
+        : '<p class="vazio">Nenhuma linha com esse filtro.</p>';
+      aplicarLarguras($('#av-linhas-grade'));
+      $('#av-qtd-linhas').textContent = linhasAviso.size ? `${fmtNum(linhasAviso.size)} linha(s): ${[...linhasAviso].slice(0, 6).join(', ')}${linhasAviso.size > 6 ? '…' : ''}` : 'Nenhuma linha';
+    };
+    desenharLinhasAviso();
+    $('#av-busca-linha').addEventListener('input', desenharLinhasAviso);
+    $('#av-filtro-linha').addEventListener('change', desenharLinhasAviso);
+    $('#av-limpar-linhas').addEventListener('click', () => {
+      linhasAviso.clear();
+      desenharLinhasAviso();
+    });
+    $('#av-linhas-grade').addEventListener('change', e => {
+      const n = e.target.dataset?.linhaAv;
+      if (!n) return;
+      if (e.target.checked) linhasAviso.add(n);
+      else linhasAviso.delete(n);
+      desenharLinhasAviso();
     });
     const atualizarPrevia = () => {
       const f = lerForm();
@@ -1251,8 +1321,13 @@
     atualizarPrevia();
     $('#form-aviso').addEventListener('submit', async e => {
       e.preventDefault();
+      const f = lerForm();
+      if (!f.paginaInicial && !f.linhas.length) {
+        toast('Escolha onde o aviso aparece: página inicial e/ou ao menos uma linha.', true);
+        return;
+      }
       try {
-        await api('/api/painel/avisos', { metodo: 'POST', corpo: lerForm() });
+        await api('/api/painel/avisos', { metodo: 'POST', corpo: f });
         toast(emEdicao ? 'Aviso atualizado.' : 'Aviso publicado.');
         abaAvisos();
       } catch (err) {
@@ -1273,6 +1348,210 @@
         }
       })
     );
+  }
+
+  const TIPOS_ATEND = { duvida: 'Dúvida', correcao: 'Correção', erro: 'Erro no site', sugestao: 'Sugestão', elogio: 'Elogio', outro: 'Outro' };
+  const STATUS_ATEND = { novo: 'Novo', em_andamento: 'Em andamento', respondido: 'Respondido', encaminhado_sttu: 'Orientado à STTU', arquivado: 'Arquivado' };
+  const CLASSE_STATUS = { novo: 'etiqueta--perigo', em_andamento: 'etiqueta--alerta', respondido: 'etiqueta--ok', encaminhado_sttu: 'etiqueta--info', arquivado: '' };
+  let filtroAtend = { status: 'abertos', tipo: '', busca: '' };
+
+  async function abaAtendimento(abrirId = null) {
+    atualizarContadorAtendimento();
+    const r = await api('/api/painel/atendimento');
+    const itens = r.itens || [];
+    const cfg = r.config || {};
+    const conta = s => itens.filter(i => i.status === s).length;
+    const sel = abrirId ? itens.find(i => i.id === abrirId) : null;
+    const filtrar = () =>
+      itens.filter(i => {
+        if (filtroAtend.status === 'abertos' && !['novo', 'em_andamento'].includes(i.status)) return false;
+        if (filtroAtend.status !== 'abertos' && filtroAtend.status !== 'todos' && i.status !== filtroAtend.status) return false;
+        if (filtroAtend.tipo && i.tipo !== filtroAtend.tipo) return false;
+        const t = filtroAtend.busca.trim().toLowerCase();
+        return !t || `${i.protocolo} ${i.mensagem} ${i.linha} ${i.nome} ${i.email} ${i.local}`.toLowerCase().includes(t);
+      });
+    const modelos = {
+      obrigado: 'Olá! Obrigado pelo aviso. Já corrigimos a informação no BuzuRota.',
+      info: 'Olá! Obrigado pela mensagem. Para conferir, pode nos dizer o número da linha, o local exato e o horário em que isso aconteceu?',
+      sttu: `Olá! Obrigado pela mensagem. O BuzuRota é um projeto independente e não tem como resolver este caso diretamente. ${cfg.contatoSttu || ''}`
+    };
+
+    alvo.innerHTML = `
+      ${cabecalho('Atendimento', 'Perguntas, correções, erros e sugestões enviados pelo botão "Fale com a gente" do site. Responda aqui: a resposta aparece para a pessoa no protocolo e você pode enviá-la por e-mail.')}
+      <div class="grade grade--4">
+        ${indicador('bi-envelope-exclamation', 'Novos', fmtNum(conta('novo')))}
+        ${indicador('bi-hourglass-split', 'Em andamento', fmtNum(conta('em_andamento')))}
+        ${indicador('bi-check2-circle', 'Respondidos', fmtNum(conta('respondido') + conta('encaminhado_sttu')))}
+        ${indicador('bi-inbox', 'Total recebido', fmtNum(itens.length))}
+      </div>
+      ${
+        sel
+          ? `<section class="cartao mt atend-detalhe">
+        <div class="feriados-topo">
+          <h2><i class="bi bi-chat-left-text"></i>${esc(sel.protocolo)} <span class="etiqueta ${CLASSE_STATUS[sel.status] || ''}">${esc(STATUS_ATEND[sel.status] || sel.status)}</span> <span class="etiqueta">${esc(TIPOS_ATEND[sel.tipo] || sel.tipo)}</span></h2>
+          <button type="button" class="btn btn--peq" id="atd-voltar"><i class="bi bi-arrow-left"></i> Voltar à lista</button>
+        </div>
+        <dl class="lista-chave-valor atend-dados">
+          <dt>Recebida</dt><dd>${fmtData(sel.criadoEm)}</dd>
+          <dt>Nome</dt><dd>${esc(sel.nome || '—')}</dd>
+          <dt>E-mail</dt><dd>${sel.email ? `<a href="mailto:${esc(sel.email)}">${esc(sel.email)}</a>` : 'não informado (só pelo protocolo)'}</dd>
+          <dt>Linha</dt><dd>${sel.linha ? `<a href="/#/linha/${encodeURIComponent(sel.linha)}" target="_blank" rel="noopener">${esc(sel.linha)}</a>` : '—'}</dd>
+          <dt>Local</dt><dd>${esc(sel.local || '—')}</dd>
+          <dt>Página</dt><dd>${esc(sel.pagina || '—')}</dd>
+          <dt>Aparelho</dt><dd>${esc(sel.dispositivo || '—')}</dd>
+        </dl>
+        <div class="atend-mensagem">${esc(sel.mensagem).replace(/\n/g, '<br>')}</div>
+        <form id="form-atend" class="formulario-linha mt" novalidate>
+          <div class="inteira">
+            <label for="atd-resposta">Resposta (aparece para a pessoa ao consultar o protocolo)</label>
+            <div class="emp-linhas-atalhos">
+              <span>Modelos:</span>
+              <button type="button" class="btn btn--peq" data-modelo="obrigado">Corrigido, obrigado</button>
+              <button type="button" class="btn btn--peq" data-modelo="info">Pedir mais informações</button>
+              <button type="button" class="btn btn--peq" data-modelo="sttu">Orientar a procurar a STTU</button>
+            </div>
+            <textarea id="atd-resposta" maxlength="3000" rows="6">${esc(sel.resposta)}</textarea>
+          </div>
+          <div>
+            <label for="atd-status">Situação</label>
+            <select id="atd-status">${Object.entries(STATUS_ATEND).map(([k, n]) => `<option value="${k}"${sel.status === k ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          </div>
+          <div>
+            <label for="atd-nota">Anotação interna (só a equipe vê)</label>
+            <input id="atd-nota" maxlength="1000" value="${esc(sel.notaInterna)}">
+          </div>
+          ${sel.respondidoEm ? `<p class="inteira item-lista__meta">Última resposta por ${esc(sel.respondidoPor)} em ${fmtData(sel.respondidoEm)}</p>` : ''}
+          <div class="inteira acoes-form">
+            <button type="submit" class="btn btn--primario"><i class="bi bi-check2"></i> Salvar</button>
+            ${sel.email ? '<button type="button" class="btn" id="atd-email"><i class="bi bi-envelope"></i> Salvar e responder por e-mail</button>' : ''}
+            <button type="button" class="btn btn--perigo" id="atd-excluir"><i class="bi bi-trash"></i> Excluir</button>
+          </div>
+        </form>
+      </section>`
+          : ''
+      }
+      <section class="cartao mt">
+        <div class="feriados-topo">
+          <h2><i class="bi bi-inbox"></i>Mensagens</h2>
+          <div class="atend-filtros">
+            <select id="atd-f-status" aria-label="Situação">
+              <option value="abertos">Abertas (novas e em andamento)</option>
+              <option value="todos">Todas</option>
+              ${Object.entries(STATUS_ATEND).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}
+            </select>
+            <select id="atd-f-tipo" aria-label="Assunto"><option value="">Todos os assuntos</option>${Object.entries(TIPOS_ATEND).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+            <input id="atd-f-busca" type="search" placeholder="Buscar protocolo, texto, linha, e-mail…" aria-label="Buscar">
+          </div>
+        </div>
+        <div id="atd-lista"></div>
+      </section>
+      <section class="cartao mt">
+        <h2><i class="bi bi-gear"></i>Texto mostrado no formulário do site</h2>
+        <form id="form-atd-config" class="formulario-linha" novalidate>
+          <div class="inteira"><label for="atd-sttu">Orientação sobre a STTU (canais oficiais para urgências e reclamações formais)</label>
+            <textarea id="atd-sttu" maxlength="600" rows="3">${esc(cfg.contatoSttu)}</textarea></div>
+          <div><label for="atd-prazo">Prazo de resposta informado (dias)</label><input id="atd-prazo" inputmode="numeric" maxlength="2" value="${esc(cfg.prazoDias)}"></div>
+          <div class="inteira acoes-form"><button type="submit" class="btn"><i class="bi bi-check2"></i> Salvar textos</button></div>
+        </form>
+      </section>`;
+
+    $('#atd-f-status').value = filtroAtend.status;
+    $('#atd-f-tipo').value = filtroAtend.tipo;
+    $('#atd-f-busca').value = filtroAtend.busca;
+    const desenhar = () => {
+      const lista = filtrar();
+      $('#atd-lista').innerHTML = lista.length
+        ? lista
+            .map(
+              i => `<button type="button" class="item-lista atend-item${sel?.id === i.id ? ' atend-item--sel' : ''}" data-abrir-atd="${esc(i.id)}">
+            <div class="item-lista__corpo">
+              <div class="item-lista__titulo">${esc(i.protocolo)} <span class="etiqueta ${CLASSE_STATUS[i.status] || ''}">${esc(STATUS_ATEND[i.status] || i.status)}</span> <span class="etiqueta">${esc(TIPOS_ATEND[i.tipo] || i.tipo)}</span>${i.linha ? ` <span class="etiqueta etiqueta--info">${esc(i.linha)}</span>` : ''}</div>
+              <div class="atend-resumo">${esc(i.mensagem.slice(0, 180))}${i.mensagem.length > 180 ? '…' : ''}</div>
+              <div class="item-lista__meta">${relativo(i.criadoEm)} • ${esc(i.nome || 'sem nome')}${i.email ? ' • com e-mail' : ' • sem e-mail'}</div>
+            </div>
+          </button>`
+            )
+            .join('')
+        : '<p class="vazio">Nenhuma mensagem com esse filtro.</p>';
+      $('#atd-lista').querySelectorAll('[data-abrir-atd]').forEach(b =>
+        b.addEventListener('click', async () => {
+          await abaAtendimento(b.dataset.abrirAtd);
+          $('.atend-detalhe')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        })
+      );
+    };
+    desenhar();
+    $('#atd-f-status').addEventListener('change', e => ((filtroAtend.status = e.target.value), desenhar()));
+    $('#atd-f-tipo').addEventListener('change', e => ((filtroAtend.tipo = e.target.value), desenhar()));
+    $('#atd-f-busca').addEventListener('input', e => ((filtroAtend.busca = e.target.value), desenhar()));
+    $('#form-atd-config').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        await api('/api/painel/atendimento/config', { metodo: 'POST', corpo: { contatoSttu: $('#atd-sttu').value, prazoDias: $('#atd-prazo').value } });
+        toast('Textos do formulário salvos.');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+    if (!sel) return;
+
+    // abrir uma mensagem nova já marca como "em andamento"
+    if (sel.status === 'novo') {
+      api('/api/painel/atendimento/atualizar', { metodo: 'POST', corpo: { id: sel.id, status: 'em_andamento' } })
+        .then(() => {
+          sel.status = 'em_andamento';
+          $('#atd-status').value = 'em_andamento';
+        })
+        .catch(() => {});
+    }
+    $('#atd-voltar').addEventListener('click', () => abaAtendimento());
+    alvo.querySelectorAll('[data-modelo]').forEach(b =>
+      b.addEventListener('click', () => {
+        $('#atd-resposta').value = modelos[b.dataset.modelo];
+        if (b.dataset.modelo === 'sttu') $('#atd-status').value = 'encaminhado_sttu';
+        $('#atd-resposta').focus();
+      })
+    );
+    const salvar = async () => {
+      const resposta = $('#atd-resposta').value.trim();
+      let status = $('#atd-status').value;
+      if (resposta && ['novo', 'em_andamento'].includes(status)) status = 'respondido';
+      await api('/api/painel/atendimento/atualizar', { metodo: 'POST', corpo: { id: sel.id, status, resposta, notaInterna: $('#atd-nota').value } });
+      return { resposta, status };
+    };
+    $('#form-atend').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        await salvar();
+        toast('Atendimento salvo.');
+        abaAtendimento(sel.id);
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+    $('#atd-email')?.addEventListener('click', async () => {
+      try {
+        const { resposta } = await salvar();
+        if (!resposta) return toast('Escreva a resposta antes de enviar por e-mail.', true);
+        const corpo = `${resposta}\n\n—\nProtocolo: ${sel.protocolo}\nSua mensagem: "${sel.mensagem.slice(0, 500)}"\n\nEquipe BuzuRota Natal (projeto independente, não oficial)`;
+        // abre o programa de e-mail de quem está respondendo, já preenchido
+        location.href = `mailto:${encodeURIComponent(sel.email)}?subject=${encodeURIComponent(`BuzuRota — resposta ao protocolo ${sel.protocolo}`)}&body=${encodeURIComponent(corpo)}`;
+        toast('Resposta salva. Seu programa de e-mail foi aberto com a mensagem pronta.');
+        abaAtendimento(sel.id);
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+    $('#atd-excluir').addEventListener('click', async () => {
+      if (!confirm(`Excluir a mensagem ${sel.protocolo}? Não dá para desfazer.`)) return;
+      try {
+        await api('/api/painel/atendimento/excluir', { metodo: 'POST', corpo: { id: sel.id } });
+        toast('Mensagem excluída.');
+        abaAtendimento();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
   }
 
   async function abaLog() {
