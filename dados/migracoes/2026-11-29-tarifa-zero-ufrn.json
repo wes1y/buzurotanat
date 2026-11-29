@@ -1,0 +1,35 @@
+{
+  "id": "2026-11-29-tarifa-zero-ufrn",
+  "descricao": "Tarifa Zero nas linhas da UFRN (B21A, B21B, B21C)",
+  "criado_em": "2026-11-29T21:53:38.653Z",
+  "base": "banco em 2026-11-29 (site no ar)",
+  "arquivos": {
+    "linhas.json": {
+      "upsert": [],
+      "remover": [],
+      "mesclar": [
+        {
+          "chave": "B21A",
+          "campos": {
+            "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
+            "tarifa_zero": "sempre"
+          }
+        },
+        {
+          "chave": "B21B",
+          "campos": {
+            "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
+            "tarifa_zero": "sempre"
+          }
+        },
+        {
+          "chave": "B21C",
+          "campos": {
+            "tarifa": "Tarifa Zero (UFRN): R$ 0,00 todos os dias",
+            "tarifa_zero": "sempre"
+          }
+        }
+      ]
+    }
+  }
+}
