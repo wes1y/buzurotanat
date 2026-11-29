@@ -50,14 +50,31 @@ function diferencas(antes, depois, chave) {
 /** Operações que levam `antes` a `depois` (null quando não mudou nada) */
 function gerarOperacoes(tipo, antes, depois) {
   if (tipo === 'linhas') {
-    const ops = diferencas(antes?.linhas, depois?.linhas, chaveLinha);
+    const bruto = diferencas(antes?.linhas, depois?.linhas, chaveLinha);
+    // Linha que já existia: grava só os campos que mudaram ("mesclar"), para não desfazer o que
+    // tiver sido editado no painel nos outros campos da mesma linha. Linha nova: entra inteira.
+    const A = mapaPor(antes?.linhas, chaveLinha);
+    const ops = { upsert: [], remover: bruto.remover };
+    const mesclar = [];
+    for (const nova of bruto.upsert) {
+      const velha = A.get(chaveLinha(nova));
+      if (!velha) {
+        ops.upsert.push(nova);
+        continue;
+      }
+      const campos = {};
+      for (const k of Object.keys(nova)) if (!igual(velha[k], nova[k])) campos[k] = nova[k];
+      const tirar = Object.keys(velha).filter(k => !(k in nova));
+      mesclar.push({ chave: chaveLinha(nova), campos, ...(tirar.length ? { removerCampos: tirar } : {}) });
+    }
+    if (mesclar.length) ops.mesclar = mesclar;
     const topo = {};
     // "empresas" vem da tabela buzu_empresas do banco: não entra na migração
     for (const k of Object.keys(depois || {})) {
       if (k !== 'linhas' && k !== 'empresas' && !igual(antes?.[k], depois[k])) topo[k] = depois[k];
     }
     if (Object.keys(topo).length) ops.topo = topo;
-    return ops.upsert.length || ops.remover.length || ops.topo ? ops : null;
+    return ops.upsert.length || ops.remover.length || ops.mesclar || ops.topo ? ops : null;
   }
   if (tipo === 'paradas' || tipo === 'tracados') {
     const ops = diferencas(antes?.features, depois?.features, tipo === 'paradas' ? chaveParada : chaveTracado);
@@ -107,6 +124,16 @@ function aplicarOperacoes(tipo, dados, ops) {
   if (tipo === 'linhas') {
     const novo = { ...(dados || {}) };
     novo.linhas = aplicarUpsert(novo.linhas, ops, chaveLinha);
+    if (ops.mesclar?.length) {
+      const porChave = new Map(ops.mesclar.map(m => [String(m.chave), m]));
+      novo.linhas = novo.linhas.map(l => {
+        const m = porChave.get(chaveLinha(l));
+        if (!m) return l;
+        const atualizada = { ...l, ...(m.campos || {}) };
+        for (const k of m.removerCampos || []) delete atualizada[k];
+        return atualizada;
+      });
+    }
     Object.assign(novo, ops.topo || {});
     return novo;
   }

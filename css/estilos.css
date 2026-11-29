@@ -906,6 +906,15 @@ select.campo__entrada {
 .sentidos button[aria-pressed="true"] { background: var(--cartao); box-shadow: 0 1px 4px rgba(10, 22, 38, 0.16); font-weight: 900; }
 :root[data-tema="escuro"] .sentidos button[aria-pressed="true"] { background: var(--suave-2); }
 
+/* Duração da viagem de ponta a ponta (tempo de ciclo do edital) */
+.duracao-viagem { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 14px; background: var(--cartao); display: flex; flex-direction: column; gap: 6px; }
+.duracao-viagem__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.duracao-viagem__rotulo { font-size: 12.5px; font-weight: 800; color: var(--sub); display: inline-flex; align-items: center; gap: 6px; }
+.duracao-viagem__valor { font-size: 26px; font-weight: 900; color: var(--tinta); line-height: 1.1; }
+.duracao-viagem__desc { margin: 0; font-size: 13px; color: var(--tinta); line-height: 1.4; }
+.duracao-viagem .nota-fonte { margin: 0; }
+.sentidos--mini button { min-height: 30px; padding: 0 10px; font-size: 12px; }
+
 .ruas { list-style: none; margin: 0; padding: 0; }
 .rua {
   position: relative;
@@ -1201,6 +1210,7 @@ body.pagina { background: var(--fundo); }
 .bi-arrow-left-right{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4'/%3E%3C/svg%3E")}
 .bi-arrow-repeat{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11a8 8 0 0 1 14-5l2 2M20 4v4h-4M20 13a8 8 0 0 1-14 5l-2-2M4 20v-4h4'/%3E%3C/svg%3E")}
 .bi-arrow-return-left{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14l-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E")}
+.bi-stopwatch{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2.5M9 2h6M12 2v3'/%3E%3C/svg%3E")}
 .bi-bus-front{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11M5 17h14M6 11h12M8 20v-3M16 20v-3M8.5 14h.01M15.5 14h.01'/%3E%3C/svg%3E")}
 .bi-bus-front-fill{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11M5 17h14M6 11h12M8 20v-3M16 20v-3M8.5 14h.01M15.5 14h.01'/%3E%3C/svg%3E")}
 .bi-x-lg{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}

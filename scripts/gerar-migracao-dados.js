@@ -48,7 +48,7 @@ for (const [nome, tipo] of Object.entries(TIPOS)) {
   if (!ops) continue;
   arquivos[nome] = ops;
   if (ops.substituir) resumo.push(`${nome}: ${ops.substituir.length} grupo(s) linha+dia`);
-  else resumo.push(`${nome}: ${ops.upsert.length} alterado(s)/novo(s), ${ops.remover.length} removido(s)${ops.topo ? `, campos: ${Object.keys(ops.topo).join(', ')}` : ''}`);
+  else resumo.push(`${nome}: ${ops.upsert.length} novo(s)/trocado(s) inteiro(s), ${ops.mesclar ? `${ops.mesclar.length} com campos alterados (${[...new Set(ops.mesclar.flatMap(m => Object.keys(m.campos)))].join(', ')}), ` : ''}${ops.remover.length} removido(s)${ops.topo ? `, campos: ${Object.keys(ops.topo).join(', ')}` : ''}`);
 }
 
 if (!Object.keys(arquivos).length) {

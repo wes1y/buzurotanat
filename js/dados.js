@@ -1200,6 +1200,25 @@ window.BuzuDados = (function () {
     return Math.min(ESPERA_MAXIMA_MIN, Math.max(2, intervalo / 2));
   }
 
+  /**
+   * Velocidade média de cada linha (m/min) pelo edital: extensão de ida e volta ÷ tempo de ciclo
+   * (Tabela 17). Assim o tempo dentro do ônibus no Como chegar bate com a "duração da viagem"
+   * mostrada na página da linha. Sem dado do edital, usa ~20 km/h.
+   */
+  let memoVelocidade = { indice: null, mapa: new Map() };
+  function velocidadeLinhaMPorMin(numero) {
+    if (memoVelocidade.indice !== estado.indice) memoVelocidade = { indice: estado.indice, mapa: new Map() };
+    const chave = String(numero || '').toUpperCase();
+    if (memoVelocidade.mapa.has(chave)) return memoVelocidade.mapa.get(chave);
+    const linha = (estado.indice?.linhas || []).find(l => String(l.numero).toUpperCase() === chave);
+    const ext = Number(linha?.operacao?.extensao_ida_volta_km);
+    const ciclo = Number(linha?.operacao?.tempo_ciclo_min);
+    // entre 9 e 36 km/h: protege contra erro de digitação no cadastro
+    const v = ext > 0 && ciclo > 0 ? Math.min(600, Math.max(150, (ext * 1000) / ciclo)) : VELOCIDADE_ONIBUS_M_MIN;
+    memoVelocidade.mapa.set(chave, v);
+    return v;
+  }
+
   function tempoRealCaminhadaMinutos(distanciaMetros) {
     return Math.max(1, Math.round(distanciaMetros / (VELOCIDADE_CAMINHADA_M_S * 60)));
   }
@@ -1297,7 +1316,7 @@ window.BuzuDados = (function () {
             30,
             (prox.distancia_acumulada_metros || 0) - (atual.distancia_acumulada_metros || 0)
           );
-          const tempoOnibusMin = Number((deltaMetros / VELOCIDADE_ONIBUS_M_MIN).toFixed(2));
+          const tempoOnibusMin = Number((deltaMetros / velocidadeLinhaMPorMin(linhaId)).toFixed(2));
 
           adicionarAresta(noEmbarcado, {
             destino: noProxEmbarcado,
@@ -1329,7 +1348,7 @@ window.BuzuDados = (function () {
       if (metros > 3000) continue; // ponta muito distante: provável erro de cadastro, não liga
       adicionarAresta(`L:${linhaId}:${sentido}:${ultima.parada_id}`, {
         destino: `L:${linhaId}:${outro}:${primeira.parada_id}`,
-        custoMin: Number((metros / VELOCIDADE_ONIBUS_M_MIN).toFixed(2)),
+        custoMin: Number((metros / velocidadeLinhaMPorMin(linhaId)).toFixed(2)),
         distanciaMetros: Math.round(metros),
         tipoAresta: 'onibus',
         continuacao: true,
@@ -1636,7 +1655,7 @@ window.BuzuDados = (function () {
       acessoOrigem.tempoRealMin +
         infoDest.tempoRealMin +
         esperaTotalMin +
-        distanciaTrechoMetros / VELOCIDADE_ONIBUS_M_MIN +
+        trechosOnibus.reduce((s, t) => s + t.distanciaMetros / velocidadeLinhaMPorMin(t.numero), 0) +
         numTransferencias * TEMPO_REAL_INTEGRACAO_MIN
     );
 

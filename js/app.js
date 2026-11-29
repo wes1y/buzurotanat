@@ -1748,6 +1748,95 @@
     return typeof valor === 'number' ? valor.toLocaleString('pt-BR') : '-';
   }
 
+  /** Viagens no dia: número inteiro ou "2 a 3" quando o edital dá uma média (ex.: 2,5 nas linhas Corujão) */
+  function formatarViagensDia(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+    return Number.isInteger(v) ? formatarNumero(v) : `${Math.floor(v)} a ${Math.ceil(v)}`;
+  }
+
+  /** "49 min", "1h38" */
+  function formatarDuracaoMin(min) {
+    const m = Math.round(min);
+    if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`;
+  }
+
+  /** Comprimento (m) da ida e da volta do traçado da linha no dia, para dividir o tempo de ciclo */
+  function comprimentoSentidosLinha(numero, dia) {
+    const num = String(numero || '').toUpperCase();
+    const dist = window.BuzuUtils.calcularDistanciaGeodesica;
+    for (const fc of Object.values(window.BuzuDados.obterEstado()?.cacheGeoJsonLotes || {})) {
+      for (const f of fc?.features || []) {
+        const p = f.properties || {};
+        if (String(p.numero || p.linha_id || '').toUpperCase() !== num) continue;
+        if (p.dia_semana && p.dia_semana !== 'todos' && dia && dia !== 'todos' && p.dia_semana !== dia) continue;
+        const c = f.geometry?.coordinates || [];
+        const r = Number(p.indice_retorno);
+        if (!Number.isInteger(r) || r <= 0 || r >= c.length - 1) return null;
+        const trecho = (a, b) => {
+          let t = 0;
+          for (let i = a + 1; i <= b; i++) t += dist(c[i - 1][1], c[i - 1][0], c[i][1], c[i][0]);
+          return t;
+        };
+        return { ida: trecho(0, r), volta: trecho(r, c.length - 1) };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Duração da viagem de ponta a ponta (tempo de ciclo do edital), com opção de ver só a ida ou só a volta.
+   * Ida e volta são divididas na proporção do percurso de cada sentido no traçado do dia.
+   */
+  function blocoDuracaoViagem(linha, op) {
+    const ciclo = Number(op?.tempo_ciclo_min) || 0;
+    if (!ciclo) return '';
+    const km = comprimentoSentidosLinha(linha.numero, linha.dia_ativo_codigo);
+    const total = km ? km.ida + km.volta : 0;
+    const ida = total > 0 ? (ciclo * km.ida) / total : null;
+    const volta = total > 0 ? (ciclo * km.volta) / total : null;
+    return `
+        <div class="duracao-viagem" data-duracao data-total="${ciclo}" data-ida="${ida ?? ''}" data-volta="${volta ?? ''}">
+          <div class="duracao-viagem__topo">
+            <span class="duracao-viagem__rotulo"><i class="bi bi-stopwatch" aria-hidden="true"></i> Duração da viagem de ponta a ponta</span>
+            ${
+              ida
+                ? `<div class="sentidos sentidos--mini" role="group" aria-label="Qual trecho da viagem">
+              <button type="button" data-duracao-trecho="total" aria-pressed="true">Ida e volta</button>
+              <button type="button" data-duracao-trecho="ida" aria-pressed="false">Só ida</button>
+              <button type="button" data-duracao-trecho="volta" aria-pressed="false">Só volta</button>
+            </div>`
+                : ''
+            }
+          </div>
+          <strong class="duracao-viagem__valor" data-duracao-valor aria-live="polite">${formatarDuracaoMin(ciclo)}</strong>
+          <p class="duracao-viagem__desc" data-duracao-desc>Do terminal até o retorno e de volta ao terminal (tempo de ciclo do edital).</p>
+          <p class="nota-fonte">É o tempo da linha inteira, não o da sua viagem. Para saber quanto demora de um lugar a outro, use o <a href="#/">Como chegar</a>.</p>
+        </div>`;
+  }
+
+  function ligarDuracaoViagem(container) {
+    const caixa = container.querySelector('[data-duracao]');
+    if (!caixa) return;
+    const textos = {
+      total: 'Do terminal até o retorno e de volta ao terminal (tempo de ciclo do edital).',
+      ida: 'Do terminal até o retorno. Estimativa: tempo de ciclo do edital dividido pelo tamanho de cada sentido.',
+      volta: 'Do retorno de volta ao terminal. Estimativa: tempo de ciclo do edital dividido pelo tamanho de cada sentido.'
+    };
+    caixa.querySelectorAll('[data-duracao-trecho]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const trecho = btn.getAttribute('data-duracao-trecho');
+        const min = Number(caixa.getAttribute(`data-${trecho}`));
+        if (!Number.isFinite(min) || min <= 0) return;
+        caixa.querySelectorAll('[data-duracao-trecho]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        caixa.querySelector('[data-duracao-valor]').textContent = `${trecho === 'total' ? '' : '≈ '}${formatarDuracaoMin(min)}`;
+        caixa.querySelector('[data-duracao-desc]').textContent = textos[trecho];
+      });
+    });
+  }
+
   /**
    * Célula do quadro FUNCIONAMENTO: mostra o intervalo do edital ("a cada 13 min"),
    * "Não opera" quando o edital prevê 0, ou SIM/NÃO quando não há dado do edital.
@@ -1831,6 +1920,10 @@
   }
 
   let observadorListaLinhas = null;
+  // Posição da lista de linhas antes de abrir um detalhe (para o "Voltar" não recomeçar do topo)
+  let memoriaListaInicio = null;
+  let qtdLinhasRenderizadasLista = 0;
+  let minimoLinhasNaProximaLista = 0;
 
   function renderizarListaLinhasTextual(linhas) {
     const listaEl = document.getElementById('lista-linhas-propostas');
@@ -1847,6 +1940,7 @@
     }
 
     if (linhas.length === 0) {
+      qtdLinhasRenderizadasLista = 0;
       listaEl.innerHTML = `
         <li class="cartao">Nenhuma linha encontrada com esses filtros.</li>
       `;
@@ -1872,17 +1966,21 @@
     // Renderização incremental / virtualizada em lotes de 20 itens para manter fluidez no celular
     const TAM_LOTE = 20;
     let renderizados = 0;
+    // ao voltar de um detalhe, já desenha de uma vez tudo o que estava aberto antes
+    let proximoLote = Math.max(TAM_LOTE, minimoLinhasNaProximaLista || 0);
     listaEl.innerHTML = '';
 
     const renderizarProximoLote = () => {
       const sentinelaAntiga = listaEl.querySelector('.sentinela-lista-linhas');
       if (sentinelaAntiga) sentinelaAntiga.remove();
 
-      const fatia = linhas.slice(renderizados, renderizados + TAM_LOTE);
+      const fatia = linhas.slice(renderizados, renderizados + proximoLote);
+      proximoLote = TAM_LOTE;
       if (fatia.length === 0) return;
 
       listaEl.insertAdjacentHTML('beforeend', fatia.map(montarHtmlCartao).join(''));
       renderizados += fatia.length;
+      qtdLinhasRenderizadasLista = renderizados;
 
       if (renderizados < linhas.length) {
         const liSentinela = document.createElement('li');
@@ -2158,10 +2256,18 @@
     const faixaItinerario = document.getElementById('faixa-itinerario-topo');
 
     const [caminhoHash, queryString] = hash.split('?');
-    document
-      .getElementById('layout-principal')
-      ?.setAttribute('data-vista', /^#\/(linha|parada|empresa)\//.test(caminhoHash) ? 'detalhe' : 'inicio');
-    document.getElementById('painel-controle')?.querySelector('.painel__rolagem')?.scrollTo(0, 0);
+    const layoutPrincipal = document.getElementById('layout-principal');
+    const vistaNova = /^#\/(linha|parada|empresa)\//.test(caminhoHash) ? 'detalhe' : 'inicio';
+    const vistaAnterior = layoutPrincipal?.getAttribute('data-vista') || 'inicio';
+    const rolagemPainel = document.getElementById('painel-controle')?.querySelector('.painel__rolagem');
+    // Ao abrir uma linha a partir da lista, guarda onde a lista estava para o "Voltar" devolver ao mesmo ponto
+    if (vistaNova === 'detalhe' && vistaAnterior !== 'detalhe' && rolagemPainel) {
+      memoriaListaInicio = { topo: rolagemPainel.scrollTop, qtd: qtdLinhasRenderizadasLista };
+    }
+    const restaurarLista = vistaNova === 'inicio' && vistaAnterior === 'detalhe' ? memoriaListaInicio : null;
+    if (vistaNova === 'inicio') memoriaListaInicio = null;
+    layoutPrincipal?.setAttribute('data-vista', vistaNova);
+    if (!restaurarLista) rolagemPainel?.scrollTo(0, 0);
     if (queryString) {
       const params = new URLSearchParams(queryString);
       const diaParam = params.get('dia');
@@ -2229,8 +2335,14 @@
       definirSubabaLinhas('terminais');
     }
 
+    if (restaurarLista) minimoLinhasNaProximaLista = restaurarLista.qtd;
     await atualizarMapaEListagens();
+    minimoLinhasNaProximaLista = 0;
     renderizarResultadoViagem();
+    if (restaurarLista && rolagemPainel) {
+      rolagemPainel.scrollTop = restaurarLista.topo;
+      requestAnimationFrame(() => { rolagemPainel.scrollTop = restaurarLista.topo; });
+    }
   }
 
   /**
@@ -2441,18 +2553,19 @@
           <tbody>
             ${linhasFunc
               .map(f =>
-                !f.frota && !f.intervalo
+                !f.frota && !f.intervalo && !f.viagens
                   ? `<tr><th scope="row">${esc(f.rotulo)}</th><td colspan="3" class="nao-opera">Não opera</td></tr>`
                   : `<tr><th scope="row">${esc(f.rotulo)}</th><td>${formatarNumero(f.frota)}</td><td>${celulaIntervalo(
                       f.intervalo
-                    )}</td><td>${typeof f.viagens === 'number' ? formatarNumero(f.viagens) : '—'}</td></tr>`
+                    )}</td><td>${formatarViagensDia(f.viagens)}</td></tr>`
               )
               .join('')}
           </tbody>
         </table>
         <p class="nota-fonte">${
           linha.tipo === 'noturna' ? 'Linha Corujão: viagens na madrugada, todos os dias. ' : ''
-        }Fonte: edital, Anexo I.3, Tabela 17. Nos dias úteis, os números são do horário de pico da manhã. Viagens no dia = quilômetros rodados no dia ÷ extensão de ida e volta.</p>`
+        }Fonte: edital, Anexo I.3, Tabela 17. Nos dias úteis, os números são do horário de pico da manhã. Viagens no dia = quilômetros rodados no dia ÷ extensão de ida e volta (cada viagem é uma ida e volta completa).</p>
+        ${blocoDuracaoViagem(linha, op)}`
       : `
         <table class="tabela-func">
           <caption class="sr-only">Dias de funcionamento da linha ${esc(linha.numero)}</caption>
@@ -2555,6 +2668,7 @@
       });
     }
     vincularCliquesTabela();
+    ligarDuracaoViagem(container);
 
     container.querySelectorAll('[data-sentido-itinerario]').forEach(btn => {
       btn.addEventListener('click', () => {

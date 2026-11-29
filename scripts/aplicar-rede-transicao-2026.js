@@ -612,7 +612,7 @@ for (const linha of indice.linhas) {
     // Viagens no dia (ida e volta) = km rodados no dia ÷ extensão de ida e volta
     const kmSD = TABELA17_KM_SAB_DOM[linha.numero];
     if (kmSD && t.extensao_ida_volta_km) {
-      const v = km => Math.round(km / t.extensao_ida_volta_km);
+      const v = km => Math.round((km / t.extensao_ida_volta_km) * 10) / 10; // C1–C10: 2,5 viagens/dia (um dia 2, outro 3)
       linha.operacao.viagens_dia = { du: v(t.km_du), sab: v(kmSD.km_sab), dom: v(kmSD.km_dom) };
     }
     linha.frequencia_pico = `${textoIntervalo(t.intervalo_du)} (pico, dias úteis)`;
