@@ -777,6 +777,7 @@ function criarPainel(opcoes) {
       editor: 'editor.html',
       'editor.html': 'editor.html',
       'editor.js': 'editor.js',
+      'otimizar-rota.js': 'otimizar-rota.js',
       'editor.css': 'editor.css'
     };
     const arquivo = permitido[nome];

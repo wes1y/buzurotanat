@@ -19,6 +19,7 @@
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin="" defer></script>
   <script src="/js/utils.js" defer></script>
   <script src="/js/dados.js" defer></script>
+  <script src="otimizar-rota.js" defer></script>
   <script src="editor.js" defer></script>
 </head>
 <body class="ed-corpo">
@@ -236,7 +237,10 @@
           <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Refazer (pontos do traçado)</td></tr>
           <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Salvar o traçado no rascunho</td></tr>
           <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Buscar</td></tr>
-          <tr><td><kbd>Del</kbd></td><td>Apagar o ponto do traçado selecionado</td></tr>
+          <tr><td><kbd>Shift</kbd>+clique</td><td>Em <strong>Pontos</strong>: seleciona todo o trecho entre o ponto clicado antes e este</td></tr>
+          <tr><td><kbd>Shift</kbd>+arrastar</td><td>Em <strong>Pontos</strong>: seleciona os pontos dentro da área</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+clique</td><td>Em <strong>Pontos</strong>: soma ou tira um ponto da seleção</td></tr>
+          <tr><td><kbd>Del</kbd></td><td>Apagar os pontos selecionados</td></tr>
           <tr><td>Botão direito</td><td>Apagar ponto / ponto-guia</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Cancelar ferramenta / fechar</td></tr>
           <tr><td><kbd>?</kbd></td><td>Esta ajuda</td></tr>

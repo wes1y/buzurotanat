@@ -186,11 +186,14 @@
     pane('pSel', 415);
     pane('pParadas', 430);
     pane('pSetas', 610);
+    pane('pOtim', 620);
     pane('pEdicao', 640);
     R.fantasma = L.canvas({ pane: 'pFantasma', padding: 0.4, tolerance: 6 });
     R.sel = L.canvas({ pane: 'pSel', padding: 0.4, tolerance: 8 });
     R.paradas = L.canvas({ pane: 'pParadas', padding: 0.3, tolerance: 4 });
-    for (const nome of ['fantasma', 'sel', 'paradas', 'setas', 'edicao', 'medida', 'temp']) G[nome] = L.layerGroup().addTo(mapa);
+    R.otim = L.canvas({ pane: 'pOtim', padding: 0.4 });
+    for (const nome of ['fantasma', 'sel', 'paradas', 'setas', 'destaque', 'otim', 'edicao', 'medida', 'temp']) G[nome] = L.layerGroup().addTo(mapa);
+    ligarSelecaoPorArea();
 
     aplicarFundo();
 
@@ -444,6 +447,36 @@
   }
 
   function renderEdicao() {
+    renderEdicaoBase();
+    renderDestaqueSelecao();
+    renderOtimizacao();
+  }
+
+  /** Pinta por baixo do traçado os trechos com pontos selecionados (aparece em qualquer zoom) */
+  function renderDestaqueSelecao() {
+    G.destaque.clearLayers();
+    if (!ed || S.ferramenta !== 'vertices' || !ed.selecao?.size || S.sel?.tipo !== 'linha' || ed.numero !== S.sel.numero) return;
+    const coords = ed[ed.alvo];
+    const idx = [...ed.selecao].filter(i => i < coords.length).sort((a, b) => a - b);
+    const w = Number(prefs.espessura) || 6;
+    let run = [];
+    const fechar = () => {
+      if (run.length === 1) {
+        const c = coords[run[0]];
+        L.circleMarker([c[1], c[0]], { radius: 9, color: '#ffb300', weight: 3, fillColor: '#ffd54f', fillOpacity: 0.7, interactive: false }).addTo(G.destaque);
+      } else if (run.length > 1) {
+        L.polyline(run.map(i => [coords[i][1], coords[i][0]]), { color: '#ffc107', weight: w + 12, opacity: 0.7, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(G.destaque);
+      }
+      run = [];
+    };
+    for (const i of idx) {
+      if (run.length && i !== run[run.length - 1] + 1) fechar();
+      run.push(i);
+    }
+    fechar();
+  }
+
+  function renderEdicaoBase() {
     G.edicao.clearLayers();
     if (!ed || S.sel?.tipo !== 'linha' || ed.numero !== S.sel.numero) return;
     const corV = ed.alvo === 'ida' ? corDe(linhaDe(ed.numero)) : misturarCor(corDe(linhaDe(ed.numero)), 0.35);
@@ -466,8 +499,8 @@
           draggable: true,
           pane: 'pEdicao',
           keyboard: false,
-          title: `Ponto ${i + 1} de ${coords.length} — arraste para mover, botão direito apaga`,
-          icon: L.divIcon({ className: `ed-vertice${ehPonta ? ' ed-vertice--ponta' : ''}${ed.verticeSel === i ? ' ed-vertice--sel' : ''}`, html: '', iconSize: [12, 12] })
+          title: `Ponto ${i + 1} de ${coords.length} — arraste para mover • Shift+clique seleciona o trecho • botão direito apaga`,
+          icon: L.divIcon({ className: `ed-vertice${ehPonta ? ' ed-vertice--ponta' : ''}${ed.selecao?.has(i) ? ' ed-vertice--sel' : ''}`, html: '', iconSize: [12, 12] })
         });
         mk.getElement?.();
         mk.on('add', () => mk.getElement()?.style.setProperty('--cor-v', corV));
@@ -480,8 +513,7 @@
         mk.on('dragend', () => geometriaAlterada());
         mk.on('click', ev => {
           L.DomEvent.stop(ev);
-          ed.verticeSel = i;
-          renderEdicao();
+          clicarVertice(i, ev.originalEvent || {});
         });
         mk.on('contextmenu', ev => {
           L.DomEvent.stop(ev);
@@ -559,7 +591,11 @@
       sujo: false,
       pilha: [],
       refazer: [],
-      verticeSel: null
+      verticeSel: null,
+      selecao: new Set(),
+      ancora: null,
+      otim: null,
+      ultimasGuias: { ida: clone(p.pontos_guia_ida), volta: clone(p.pontos_guia_volta) }
     };
   }
 
@@ -578,6 +614,10 @@
   function geometriaAlterada() {
     if (!ed) return;
     ed.sujo = true;
+    // a geometria atual passa a ser a referência para refazer só os trechos que mudarem pelas ruas
+    ed.ultimasGuias = clone(ed.guia);
+    const n = ed[ed.alvo].length;
+    for (const i of [...(ed.selecao || [])]) if (i >= n) ed.selecao.delete(i);
     renderSelecao();
     renderEdicao();
     renderInspetor();
@@ -605,13 +645,296 @@
     registrarPasso();
     ed[ed.alvo].splice(i, 1);
     ed.verticeSel = null;
+    ed.selecao?.clear();
     geometriaAlterada();
+  }
+
+  // ---------- seleção de vários pontos ----------
+  function clicarVertice(i, oe) {
+    if (!ed) return;
+    if (!ed.selecao) ed.selecao = new Set();
+    if (oe.shiftKey && Number.isInteger(ed.ancora)) {
+      if (!(oe.ctrlKey || oe.metaKey)) ed.selecao.clear();
+      const [a, b] = [Math.min(ed.ancora, i), Math.max(ed.ancora, i)];
+      for (let k = a; k <= b; k++) ed.selecao.add(k);
+    } else if (oe.ctrlKey || oe.metaKey) {
+      if (ed.selecao.has(i)) ed.selecao.delete(i);
+      else ed.selecao.add(i);
+      ed.ancora = i;
+    } else {
+      ed.selecao = new Set([i]);
+      ed.ancora = i;
+    }
+    ed.verticeSel = i;
+    renderEdicao();
+    renderInspetor();
+  }
+
+  function limparSelecaoPontos() {
+    if (!ed?.selecao?.size) return false;
+    ed.selecao.clear();
+    ed.ancora = null;
+    ed.verticeSel = null;
+    renderEdicao();
+    renderInspetor();
+    return true;
+  }
+
+  function faixaSelecionada() {
+    const idx = [...(ed?.selecao || [])].sort((a, b) => a - b);
+    return idx.length ? { idx, a: idx[0], b: idx[idx.length - 1] } : null;
+  }
+
+  /** Shift + arrastar no mapa (ferramenta Pontos) seleciona os pontos dentro do retângulo */
+  let fimSelecaoArea = 0;
+  function ligarSelecaoPorArea() {
+    const cont = mapa.getContainer();
+    let ini = null;
+    let ret = null;
+    cont.addEventListener(
+      'mousedown',
+      ev => {
+        if (S.ferramenta !== 'vertices' || !ed || !ev.shiftKey || ev.button !== 0) return;
+        if (ev.target.closest?.('.leaflet-marker-icon, .leaflet-control')) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        mapa.dragging.disable();
+        ini = mapa.mouseEventToLatLng(ev);
+        ret = L.rectangle(L.latLngBounds(ini, ini), { color: '#ff9800', weight: 1.5, dashArray: '5 4', fillColor: '#ffc107', fillOpacity: 0.12, interactive: false }).addTo(G.temp);
+      },
+      true
+    );
+    document.addEventListener('mousemove', ev => {
+      if (ini && ret) ret.setBounds(L.latLngBounds(ini, mapa.mouseEventToLatLng(ev)));
+    });
+    document.addEventListener('mouseup', ev => {
+      if (!ini) return;
+      const b = ret.getBounds();
+      G.temp.removeLayer(ret);
+      ini = null;
+      ret = null;
+      mapa.dragging.enable();
+      fimSelecaoArea = Date.now();
+      if (!ed) return;
+      if (!(ev.ctrlKey || ev.metaKey)) ed.selecao = new Set();
+      const coords = ed[ed.alvo];
+      let qtd = 0;
+      coords.forEach((c, i) => {
+        if (coordValida(c) && b.contains([c[1], c[0]])) {
+          ed.selecao.add(i);
+          qtd++;
+        }
+      });
+      const f = faixaSelecionada();
+      ed.ancora = f ? f.a : null;
+      ed.verticeSel = f ? f.a : null;
+      dicaTemporaria(qtd ? `${fmtNum(ed.selecao.size)} ponto(s) selecionado(s) na ${ed.alvo === 'volta' ? 'VOLTA' : 'IDA'}. Del apaga • Esc limpa.` : 'Nenhum ponto do sentido em edição dentro da área.');
+      renderEdicao();
+      renderInspetor();
+    });
+  }
+
+  /** Rumo do traçado no ponto mais próximo de p (até 30 m); null se p estiver fora do traçado */
+  function rumoNoTracado(coords, p) {
+    let melhor = -1;
+    let menor = 30;
+    for (let k = 0; k < coords.length - 1; k++) {
+      const d = distM(coords[k], p);
+      if (d < menor) {
+        menor = d;
+        melhor = k;
+      }
+    }
+    if (melhor < 0) return null;
+    let fim = melhor + 1;
+    while (fim < coords.length - 1 && distM(coords[melhor], coords[fim]) < 25) fim++;
+    return window.BuzuOtimizarRota.rumo(coords[melhor], coords[fim]);
+  }
+
+  async function acaoSelecao(acao) {
+    if (!ed) return;
+    const s = ed.alvo;
+    const f = faixaSelecionada();
+    if (!f) return toast('Selecione pontos primeiro (clique, Shift+clique ou Shift+arrastar no mapa).');
+    const c = ed[s];
+    if (acao === 'sel-apagar') {
+      if (c.length - f.idx.length < 2 && !confirm('Isso apaga quase todo o sentido. Continuar?')) return;
+      registrarPasso();
+      const tirar = new Set(f.idx);
+      ed[s] = c.filter((_, i) => !tirar.has(i));
+      toast(`${fmtNum(f.idx.length)} ponto(s) apagado(s). Ctrl+Z desfaz.`);
+    } else if (acao === 'sel-reta') {
+      if (f.b - f.a < 2) return toast('Selecione um trecho com pelo menos 3 pontos.');
+      registrarPasso();
+      ed[s].splice(f.a + 1, f.b - f.a - 1);
+      toast('Trecho trocado por uma linha reta entre o primeiro e o último ponto.');
+    } else if (acao === 'sel-ruas') {
+      if (f.b === f.a) return toast('Selecione um trecho (pelo menos 2 pontos).');
+      const O = window.BuzuOtimizarRota;
+      ocupado(true, 'Traçando o trecho pelas ruas…');
+      try {
+        const r = await O.rotearOsrm([c[f.a], c[f.b]], [O.rumoChegada(c, f.a), O.rumoSaida(c, f.b)]);
+        if (!r) throw new Error('sem rota');
+        registrarPasso();
+        const meio = r.coords.slice(1, -1).map(p => [arred(p[0]), arred(p[1])]);
+        ed[s].splice(f.a + 1, f.b - f.a - 1, ...meio);
+        toast(`Trecho refeito pelas ruas: ${fmtKm(O.comprimento(c, f.a, f.b))} → ${fmtKm(O.comprimento([c[f.a], ...meio, c[f.b]]))}.`);
+      } catch (err) {
+        return toast(`Não foi possível traçar o trecho pelas ruas (${err.message}).`, true);
+      } finally {
+        ocupado(false);
+      }
+    } else if (acao === 'sel-antes') {
+      if (!f.a) return toast('Não há pontos antes do primeiro selecionado.');
+      if (!confirm(`Apagar os ${fmtNum(f.a)} pontos antes do trecho selecionado? O sentido passa a começar no ponto selecionado.`)) return;
+      registrarPasso();
+      ed[s] = c.slice(f.a);
+    } else if (acao === 'sel-depois') {
+      if (f.b >= c.length - 1) return toast('Não há pontos depois do último selecionado.');
+      if (!confirm(`Apagar os ${fmtNum(c.length - 1 - f.b)} pontos depois do trecho selecionado? O sentido passa a terminar no ponto selecionado.`)) return;
+      registrarPasso();
+      ed[s] = c.slice(0, f.b + 1);
+    }
+    ed.selecao = new Set();
+    ed.ancora = null;
+    ed.verticeSel = null;
+    geometriaAlterada();
+  }
+
+  // ---------- otimizar rota ----------
+  const TIPOS_DESVIO = {
+    laco: 'Volta no quarteirão',
+    espinho: 'Entra numa rua e volta',
+    desvio: 'Desvio por ruas ao lado'
+  };
+
+  async function otimizarRota(numero) {
+    const O = window.BuzuOtimizarRota;
+    if (!O) return toast('Módulo de otimização não carregou. Recarregue a página.', true);
+    const itens = [];
+    ocupado(true, 'Procurando trechos sem sentido no traçado…');
+    try {
+      for (const sentido of ['ida', 'volta']) {
+        const c = ed[sentido];
+        if (c.length < 4) continue;
+        const ps = vinculosLinha(numero)
+          .filter(v => v.sentido === sentido.toUpperCase())
+          .map(v => paradaDe(v.parada_id)?.geometry?.coordinates)
+          .filter(coordValida);
+        const desvios = O.detectarDesvios(c, { paradas: ps });
+        let n = 0;
+        for (const dv of desvios) {
+          dicaTemporaria(`Procurando caminho melhor pelas ruas (${sentido.toUpperCase()} ${++n} de ${desvios.length})…`, 15000);
+          const [sug] = await O.sugerirCorrecoes(c, [dv]);
+          itens.push({ ...sug, sentido, id: `${sentido}-${itens.length}` });
+        }
+      }
+    } finally {
+      ocupado(false);
+    }
+    if (!itens.length) {
+      ed.otim = null;
+      toast('Nenhum trecho sem sentido encontrado nesta linha (laços, entradas e voltas ou desvios).');
+    } else {
+      ed.otim = { itens, base: { ida: ed.ida, volta: ed.volta } };
+      const marcados = itens.filter(k => k.marcar).length;
+      toast(`${itens.length} trecho(s) suspeito(s) encontrado(s), ${marcados} já marcado(s) para corrigir. Revise no painel à direita.`);
+      const b = L.latLngBounds(itens.flatMap(k => ed[k.sentido].slice(k.i, k.j + 1).map(p => [p[1], p[0]])));
+      if (b.isValid()) mapa.fitBounds(b, { padding: [60, 60], maxZoom: 16 });
+    }
+    S.subaba = 'tracado';
+    renderEdicao();
+    renderInspetor();
+  }
+
+  function renderOtimizacao() {
+    G.otim.clearLayers();
+    if (!ed?.otim || S.sel?.tipo !== 'linha' || ed.numero !== S.sel.numero) return;
+    ed.otim.itens.forEach((k, n) => {
+      const c = ed[k.sentido];
+      const atual = c.slice(k.i, k.j + 1).map(p => [p[1], p[0]]);
+      L.polyline(atual, { renderer: R.otim, color: k.marcar ? '#e53935' : '#9e9e9e', weight: 7, opacity: 0.85, dashArray: '8 7', interactive: false }).addTo(G.otim);
+      if (k.substituto) L.polyline(k.substituto.map(p => [p[1], p[0]]), { renderer: R.otim, color: k.marcar ? '#00c853' : '#bdbdbd', weight: 6, opacity: 0.95, interactive: false }).addTo(G.otim);
+      L.marker(atual[0], {
+        keyboard: false,
+        pane: 'pEdicao',
+        title: `${TIPOS_DESVIO[k.tipo]} — clique para marcar/desmarcar`,
+        icon: L.divIcon({ className: '', html: `<span class="ed-otim-num${k.marcar ? ' ed-otim-num--on' : ''}">${n + 1}</span>`, iconSize: null })
+      })
+        .on('click', ev => {
+          L.DomEvent.stop(ev);
+          if (!k.substituto) return toast('Este trecho não tem caminho alternativo: ajuste à mão com Pontos.');
+          k.marcar = !k.marcar;
+          renderOtimizacao();
+          renderInspetor();
+        })
+        .addTo(G.otim);
+    });
+  }
+
+  function corpoOtimizacao() {
+    if (!ed?.otim) return '';
+    const itens = ed.otim.itens;
+    const marcados = itens.filter(k => k.marcar);
+    const ganho = marcados.reduce((t, k) => t + (k.ganho || 0), 0);
+    return `
+      <div class="ed-bloco ed-otim"><h3><i class="bi bi-stars"></i>Otimizar rota — revise antes de aplicar</h3>
+        <p><span class="ed-otim-leg ed-otim-leg--atual"></span> caminho atual &nbsp; <span class="ed-otim-leg ed-otim-leg--novo"></span> caminho sugerido. Desmarque o que for trajeto de verdade do edital.</p>
+        <ul class="ed-otim-lista">
+          ${itens
+            .map((k, n) => `
+            <li>
+              <label>
+                <input type="checkbox" data-otim="${n}" ${k.marcar ? 'checked' : ''} ${k.substituto ? '' : 'disabled'}>
+                <span><strong>${n + 1}. ${k.sentido === 'ida' ? 'IDA' : 'VOLTA'}</strong> · ${TIPOS_DESVIO[k.tipo]}
+                  <small>${k.substituto ? `${fmtKm(k.trecho)} → ${fmtKm(k.novo)} (−${fmtNum(k.ganho)} m)` : `${fmtKm(k.trecho)} · sem caminho alternativo pelas ruas`}</small>
+                  ${k.paradas ? `<small class="ed-otim-aviso"><i class="bi bi-exclamation-triangle-fill"></i> passa por ${k.paradas} parada(s) da linha que ficariam fora — confira${k.tipo === 'laco' && !k.segueReto ? ' (pode ser retorno/terminal de verdade)' : ''}</small>` : k.tipo === 'laco' && !k.segueReto ? '<small class="ed-otim-aviso"><i class="bi bi-exclamation-triangle-fill"></i> a linha muda de rua depois do laço — pode ser uma volta necessária</small>' : ''}
+                </span>
+              </label>
+              <button type="button" class="btn-icone" data-otim-ver="${n}" title="Mostrar no mapa"><i class="bi bi-zoom-in"></i></button>
+            </li>`)
+            .join('')}
+        </ul>
+        <div class="ed-acoes-grade">
+          <button type="button" class="btn btn--primario" data-acao="otim-aplicar" ${marcados.length ? '' : 'disabled'}><i class="bi bi-check2-all"></i> Aplicar ${marcados.length} (−${fmtKm(ganho)})</button>
+          <button type="button" class="btn" data-acao="otim-cancelar"><i class="bi bi-x-lg"></i> Fechar revisão</button>
+        </div>
+      </div>`;
+  }
+
+  function aplicarOtimizacao() {
+    const O = window.BuzuOtimizarRota;
+    if (!ed?.otim) return;
+    if (ed.otim.base.ida !== ed.ida || ed.otim.base.volta !== ed.volta) {
+      ed.otim = null;
+      renderTudo();
+      return toast('O traçado mudou depois da análise. Clique em Otimizar rota de novo.', true);
+    }
+    const escolhidos = ed.otim.itens.filter(k => k.marcar && k.substituto);
+    if (!escolhidos.length) return;
+    registrarPasso();
+    let removidas = 0;
+    for (const sentido of ['ida', 'volta']) {
+      const doSentido = escolhidos.filter(k => k.sentido === sentido);
+      if (!doSentido.length) continue;
+      ed[sentido] = O.aplicarCorrecoes(ed[sentido], doSentido).map(p => [arred(p[0]), arred(p[1])]);
+      // pontos-guia que ficaram fora do novo traçado recriariam o desvio em "Pelas ruas"
+      const antes = ed.guia[sentido].length;
+      ed.guia[sentido] = ed.guia[sentido].filter(g => O.distAoTracado(g, ed[sentido]) <= 30);
+      removidas += antes - ed.guia[sentido].length;
+    }
+    const ganho = escolhidos.reduce((t, k) => t + (k.ganho || 0), 0);
+    ed.otim = null;
+    geometriaAlterada();
+    toast(`${escolhidos.length} trecho(s) corrigido(s), ${fmtKm(ganho)} a menos${removidas ? ` (${removidas} ponto(s)-guia fora do traçado removido(s))` : ''}. Confira e salve com Ctrl+S — Ctrl+Z desfaz.`);
   }
 
   function definirAlvo(sentido) {
     if (!ed) return;
     ed.alvo = sentido;
     ed.verticeSel = null;
+    ed.selecao = new Set();
+    ed.ancora = null;
     renderSelecao();
     renderEdicao();
     renderInspetor();
@@ -643,8 +966,35 @@
     timerRota = setTimeout(executarRota, 350);
   }
 
+  /**
+   * Corta o traçado atual nos pontos-guia (na ordem). Devolve, para cada par de guias seguidas,
+   * o pedaço do traçado entre elas — ou null quando a guia não está sobre o traçado.
+   */
+  function fatiarPorGuias(coords, guias) {
+    const idx = [];
+    let de = 0;
+    for (const g of guias) {
+      let melhor = -1;
+      let menor = Infinity;
+      for (let m = de; m < coords.length; m++) {
+        const d = distM(coords[m], g);
+        if (d < menor) {
+          menor = d;
+          melhor = m;
+        }
+        if (menor <= 30 && d > menor + 80) break;
+      }
+      if (menor <= 30) {
+        idx.push(melhor);
+        de = melhor;
+      } else idx.push(-1);
+    }
+    return guias.slice(0, -1).map((_, k) => (idx[k] >= 0 && idx[k + 1] >= 0 && idx[k + 1] > idx[k] ? coords.slice(idx[k], idx[k + 1] + 1) : null));
+  }
+
   async function executarRota() {
     if (!ed) return;
+    const O = window.BuzuOtimizarRota;
     const guias = ed.guia[ed.alvo].filter(coordValida);
     const alvo = ed.alvo;
     if (guias.length < 2) {
@@ -653,22 +1003,37 @@
       return;
     }
     const minha = ++seqRota;
+    const atual = ed[alvo];
+    // trechos entre guias que não mudaram são mantidos como estão: só o que mexeu é refeito
+    const antigas = (ed.ultimasGuias?.[alvo] || []).filter(coordValida);
+    const pedacos = fatiarPorGuias(atual, antigas);
+    const chave = (a, b) => `${a[0]},${a[1]}|${b[0]},${b[1]}`;
+    const guardados = new Map();
+    antigas.forEach((g, k) => {
+      if (k < antigas.length - 1 && pedacos[k]) guardados.set(chave(g, antigas[k + 1]), pedacos[k]);
+    });
     dicaTemporaria('Traçando pelas ruas…', 20000);
     try {
       let resultado = [];
-      for (let i = 0; i < guias.length - 1; i += 24) {
-        const grupo = guias.slice(i, i + 25);
-        const url = `https://router.project-osrm.org/route/v1/driving/${grupo.map(c => `${c[0].toFixed(6)},${c[1].toFixed(6)}`).join(';')}?overview=full&geometries=geojson&continue_straight=true`;
-        const r = await fetch(url);
-        const j = await r.json();
-        if (j.code !== 'Ok' || !j.routes?.length) throw new Error(j.message || j.code || `HTTP ${r.status}`);
-        const g = j.routes[0].geometry.coordinates.map(c => [arred(c[0]), arred(c[1])]);
-        resultado = resultado.length ? resultado.concat(g.slice(1)) : g;
+      let refeitos = 0;
+      for (let k = 0; k < guias.length - 1; k++) {
+        const a = guias[k];
+        const b = guias[k + 1];
+        let pedaco = guardados.get(chave(a, b));
+        if (!pedaco) {
+          // o rumo da rua nas pontas evita que o ponto "grude" na pista do sentido contrário
+          const r = await O.rotearOsrm([a, b], [rumoNoTracado(atual, a), rumoNoTracado(atual, b)]);
+          if (minha !== seqRota || !ed) return;
+          if (!r) throw new Error('o servidor de rotas não achou caminho entre os pontos-guia ' + (k + 1) + ' e ' + (k + 2));
+          pedaco = r.coords.map(c => [arred(c[0]), arred(c[1])]);
+          refeitos++;
+        }
+        resultado = resultado.length ? resultado.concat(pedaco.slice(1)) : pedaco.slice();
       }
       if (minha !== seqRota || !ed) return;
-      ed[alvo] = resultado;
+      ed[alvo] = O.semRepetidos(resultado);
       geometriaAlterada();
-      dicaTemporaria(`Traçado pelas ruas: ${fmtKm(comprimento(resultado))} em ${fmtNum(resultado.length)} pontos.`);
+      dicaTemporaria(`Pelas ruas: ${refeitos} trecho(s) refeito(s), o resto do traçado foi mantido • ${fmtKm(comprimento(ed[alvo]))}.`);
     } catch (err) {
       if (minha === seqRota) toast(`Não foi possível traçar pelas ruas (${err.message}). Tente de novo ou desenhe à mão.`, true);
     }
@@ -826,6 +1191,24 @@
     if (f === 'rotear' && ed && !ed.guia[ed.alvo].length && ed[ed.alvo].length > 1) {
       ed.guia[ed.alvo] = guiasDoTracado(ed[ed.alvo]);
       toast(`Criei ${ed.guia[ed.alvo].length} pontos-guia a partir do traçado atual. Arraste-os para ajustar.`);
+    } else if (f === 'rotear' && ed && ed[ed.alvo].length > 1) {
+      const c = ed[ed.alvo];
+      const antes = ed.guia[ed.alvo].length;
+      const O = window.BuzuOtimizarRota;
+      const g = ed.guia[ed.alvo].filter(p => O.distAoTracado(p, c) <= 30);
+      if (!g.length || distM(g[0], c[0]) > 30) g.unshift(clone(c[0]));
+      if (distM(g[g.length - 1], c[c.length - 1]) > 30) g.push(clone(c[c.length - 1]));
+      ed.guia[ed.alvo] = g;
+      if (g.length < antes) toast(`${antes - g.length} ponto(s)-guia antigo(s) estava(m) fora do traçado atual e foi(ram) removido(s).`);
+    }
+    if (f === 'rotear' && ed) ed.ultimasGuias = clone(ed.guia);
+    if (mapa) {
+      if (f === 'vertices') mapa.boxZoom.disable();
+      else mapa.boxZoom.enable();
+    }
+    if (f !== 'vertices' && ed?.selecao?.size) {
+      ed.selecao.clear();
+      ed.ancora = null;
     }
     if (deTracado) S.subaba = 'tracado';
     atualizarDica();
@@ -866,8 +1249,9 @@
       S.medida.push(ll);
       renderMedida();
     } else if (S.ferramenta === 'vertices' && ed) {
+      if (Date.now() - fimSelecaoArea < 400 || oe.shiftKey) return;
       ed.verticeSel = null;
-      renderEdicao();
+      if (!limparSelecaoPontos()) renderEdicao();
     }
   }
 
@@ -1042,6 +1426,31 @@
     else ligarOperacao(l, numero);
   }
 
+  function corpoSelecao() {
+    const f = faixaSelecionada();
+    const c = ed?.[ed.alvo] || [];
+    if (!f) {
+      return `
+      <div class="ed-bloco ed-bloco--sel"><h3><i class="bi bi-check2-square"></i>Selecionar vários pontos</h3>
+        <p>Clique num ponto e depois <kbd>Shift</kbd>+clique em outro: seleciona todo o trecho entre eles.</p>
+        <p><kbd>Shift</kbd>+arrastar no mapa seleciona por área • <kbd>Ctrl</kbd>+clique soma ou tira um ponto.</p>
+      </div>`;
+    }
+    const contiguo = f.idx.length === f.b - f.a + 1;
+    return `
+      <div class="ed-bloco ed-bloco--sel"><h3><i class="bi bi-check2-square"></i>${fmtNum(f.idx.length)} ponto(s) selecionado(s)</h3>
+        <p>Do ponto ${fmtNum(f.a + 1)} ao ${fmtNum(f.b + 1)} de ${fmtNum(c.length)}${contiguo && f.b > f.a ? ` • trecho de ${fmtKm(comprimento(c.slice(f.a, f.b + 1)))}` : ''}</p>
+        <div class="ed-acoes-grade">
+          <button type="button" class="btn btn--perigo" data-acao="sel-apagar"><i class="bi bi-trash"></i> Apagar selecionados <kbd>Del</kbd></button>
+          <button type="button" class="btn" data-acao="sel-ruas"><i class="bi bi-signpost-split"></i> Refazer trecho pelas ruas</button>
+          <button type="button" class="btn" data-acao="sel-reta"><i class="bi bi-slash-lg"></i> Ligar em linha reta</button>
+          <button type="button" class="btn" data-acao="sel-limpar"><i class="bi bi-x-lg"></i> Limpar seleção <kbd>Esc</kbd></button>
+          <button type="button" class="btn" data-acao="sel-antes"><i class="bi bi-skip-start"></i> Apagar tudo antes</button>
+          <button type="button" class="btn" data-acao="sel-depois"><i class="bi bi-skip-end"></i> Apagar tudo depois</button>
+        </div>
+      </div>`;
+  }
+
   function corpoTracado(l, numero) {
     const cor = corDe(l);
     const ida = coordsAtuais('ida');
@@ -1057,6 +1466,8 @@
         </div>
         <p>Total ida + volta: <strong>${fmtKm(comprimento(ida) + comprimento(volta))}</strong>${ed?.guia?.[ed.alvo]?.length ? ` • ${ed.guia[ed.alvo].length} pontos-guia` : ''}</p>
       </div>
+      ${corpoOtimizacao()}
+      ${S.ferramenta === 'vertices' ? corpoSelecao() : ''}
       <div class="ed-bloco"><h3><i class="bi bi-tools"></i>Ferramentas</h3>
         <div class="ed-acoes-grade">
           <button type="button" class="btn" data-ferr="vertices"><i class="bi bi-bezier2"></i> Ajustar pontos</button>
@@ -1069,6 +1480,8 @@
         <label for="tr-simplificar">Simplificar (remove pontos quase em linha reta): <strong id="tr-simp-valor">5 m</strong></label>
         <input id="tr-simplificar" type="range" min="1" max="40" value="5">
         <p id="tr-simp-previa"></p>
+        <button type="button" class="btn btn--primario ed-btn-otimizar" data-acao="otimizar"><i class="bi bi-stars"></i> Otimizar rota (ida e volta)</button>
+        <p>Acha voltas no quarteirão, entradas e voltas numa mesma rua e desvios por ruas ao lado, e sugere o caminho certo. Você revisa antes de aplicar.</p>
         <div class="ed-acoes-grade">
           <button type="button" class="btn" data-acao="simplificar"><i class="bi bi-funnel"></i> Simplificar</button>
           <button type="button" class="btn" data-acao="inverter"><i class="bi bi-arrow-left-right"></i> Inverter sentido</button>
@@ -1110,6 +1523,23 @@
     slider.addEventListener('input', previaSimp);
     previaSimp();
     raiz.querySelectorAll('[data-acao]').forEach(b => b.addEventListener('click', () => acaoTracado(b.dataset.acao, numero)));
+    raiz.querySelectorAll('[data-otim]').forEach(cx =>
+      cx.addEventListener('change', () => {
+        const k = ed?.otim?.itens[Number(cx.dataset.otim)];
+        if (!k) return;
+        k.marcar = cx.checked;
+        renderOtimizacao();
+        renderInspetor();
+      })
+    );
+    raiz.querySelectorAll('[data-otim-ver]').forEach(b =>
+      b.addEventListener('click', () => {
+        const k = ed?.otim?.itens[Number(b.dataset.otimVer)];
+        if (!k) return;
+        const pts = [...ed[k.sentido].slice(k.i, k.j + 1), ...(k.substituto || [])].map(p => [p[1], p[0]]);
+        mapa.fitBounds(L.latLngBounds(pts), { padding: [80, 80], maxZoom: 18 });
+      })
+    );
   }
 
   async function acaoTracado(acao, numero) {
@@ -1119,6 +1549,27 @@
     switch (acao) {
       case 'enquadrar':
         enquadrarSelecao();
+        return;
+      case 'otimizar':
+        await otimizarRota(numero);
+        return;
+      case 'otim-aplicar':
+        aplicarOtimizacao();
+        return;
+      case 'otim-cancelar':
+        ed.otim = null;
+        renderEdicao();
+        renderInspetor();
+        return;
+      case 'sel-apagar':
+      case 'sel-reta':
+      case 'sel-ruas':
+      case 'sel-antes':
+      case 'sel-depois':
+        await acaoSelecao(acao);
+        return;
+      case 'sel-limpar':
+        limparSelecaoPontos();
         return;
       case 'simplificar': {
         const m = Number($('#tr-simplificar').value);
@@ -2597,6 +3048,7 @@
       if (ctrl || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 'escape') {
+        if (S.ferramenta === 'vertices' && limparSelecaoPontos()) return;
         if (S.ferramenta === 'medir' && S.medida.length) {
           S.medida = [];
           renderMedida();
@@ -2612,7 +3064,10 @@
       else if (k === '1') definirAlvo('ida');
       else if (k === '2') definirAlvo('volta');
       else if (k === '?' || (e.shiftKey && k === '/')) $('#dlg-ajuda').showModal();
-      else if ((k === 'delete' || k === 'backspace') && ed && Number.isInteger(ed.verticeSel)) {
+      else if ((k === 'delete' || k === 'backspace') && ed && S.ferramenta === 'vertices' && ed.selecao?.size > 1) {
+        e.preventDefault();
+        acaoSelecao('sel-apagar');
+      } else if ((k === 'delete' || k === 'backspace') && ed && Number.isInteger(ed.verticeSel)) {
         e.preventDefault();
         removerVertice(ed.verticeSel);
       }

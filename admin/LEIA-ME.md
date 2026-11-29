@@ -76,7 +76,9 @@ Ela cria `dados/migracoes/AAAA-MM-DD-....json` só com o que mudou (por linha, p
 grupo linha+dia de vínculos). No deploy, depois de restaurar o banco, o servidor aplica as
 migrações que ainda não rodaram e grava o resultado no banco (tabela `buzu_migracoes` registra as
 já aplicadas). O resto continua como está no banco, inclusive o que foi editado no painel.
-Se a mesma linha/parada foi editada nos dois lugares, vale a versão da migração.
+Numa linha que já existia, a migração grava só os **campos** que mudaram (por exemplo só `operacao`):
+os outros campos da linha continuam como estão no banco. Paradas e traçados vão inteiros: se o mesmo
+traçado/parada foi editado nos dois lugares, vale a versão da migração.
 
 Mudanças feitas pelo editor do painel e **publicadas** não precisam de migração.
 
@@ -90,3 +92,21 @@ clique no favorito e escolha o arquivo baixado no BuzuRota.
 Do Moovit vêm só o **caminho** e as **paradas**: horários e frequências continuam os do edital.
 Paradas do Moovit que não existem no BuzuRota (nenhuma a até 25 m) são criadas ao salvar, com
 origem `moovit`; as que já existem são ligadas à linha. A senha do Moovit nunca passa pelo BuzuRota.
+
+## Editor do mapa: vários pontos de uma vez e Otimizar rota
+
+Na ferramenta **Pontos** (tecla `E`):
+
+- clique num ponto e **Shift+clique** em outro: seleciona todo o trecho entre eles;
+- **Shift+arrastar** no mapa: seleciona os pontos dentro da área; **Ctrl+clique** soma ou tira um ponto;
+- com pontos selecionados: **Apagar selecionados** (`Del`), **Refazer trecho pelas ruas**, **Ligar em
+  linha reta**, **Apagar tudo antes** / **depois** (para linhas que foram encurtadas). `Esc` limpa.
+
+**Otimizar rota (ida e volta)**, no bloco de ajustes do traçado, procura voltas no quarteirão,
+entradas e voltas pela mesma rua e desvios por ruas ao lado que voltam para a mesma rua, e sugere
+um caminho pelas ruas (respeitando a mão das vias). Mostra a lista no mapa (vermelho = atual,
+verde = sugerido) e só aplica o que estiver marcado. Vem desmarcado o que tira parada da linha ou
+pode ser uma volta necessária (terminal, retorno): confira esses no mapa. `Ctrl+Z` desfaz.
+
+**Pelas ruas** agora refaz só o trecho entre os pontos-guia que você mexeu; o resto do traçado fica
+como estava. Pontos-guia antigos que ficaram fora do traçado são removidos ao abrir a ferramenta.

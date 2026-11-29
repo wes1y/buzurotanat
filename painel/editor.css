@@ -103,7 +103,7 @@ html, body.ed-corpo { height: 100%; overflow: hidden; }
 /* ---------- Laterais ---------- */
 .ed-esquerda, .ed-direita { background: var(--superficie); min-height: 0; display: flex; flex-direction: column; }
 .ed-esquerda { grid-area: esq; border-right: 1px solid var(--borda); }
-.ed-direita { grid-area: dir; border-left: 1px solid var(--borda); overflow-y: auto; }
+.ed-direita { grid-area: dir; border-left: 1px solid var(--borda); overflow-y: auto; overflow-x: hidden; }
 
 .ed-abas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; padding: 8px; border-bottom: 1px solid var(--borda); }
 .ed-abas button { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 6px; border: 0; border-radius: 7px; background: transparent; color: var(--texto-sec); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
@@ -207,8 +207,8 @@ html, body.ed-corpo { height: 100%; overflow: hidden; }
 .ed-sentido button span { font-size: 0.76rem; color: var(--texto-sec); }
 .ed-sentido button[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque-suave); }
 .ed-amostra { display: inline-block; width: 18px; height: 5px; border-radius: 3px; }
-.ed-acoes-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.ed-acoes-grade .btn { justify-content: flex-start; font-size: 0.8rem; min-height: 32px; padding: 5px 9px; }
+.ed-acoes-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.ed-acoes-grade .btn { justify-content: flex-start; font-size: 0.8rem; min-height: 32px; padding: 5px 9px; min-width: 0; white-space: normal; text-align: left; line-height: 1.2; }
 .ed-salvar-tracado { display: flex; gap: 6px; margin-top: 12px; position: sticky; bottom: -14px; padding: 10px 0; background: var(--superficie); }
 .ed-salvar-tracado .btn { flex: 1; }
 .ed-sujo { display: inline-flex; align-items: center; gap: 5px; color: var(--alerta); font-weight: 700; font-size: 0.8rem; }
@@ -272,7 +272,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px soli
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   cursor: grab;
 }
-.ed-vertice--sel { background: var(--cor-v, #1a73e8); transform: scale(1.35); }
+
 .ed-vertice--ponta { width: 15px; height: 15px; margin-left: -7.5px !important; margin-top: -7.5px !important; border-radius: 50%; border-width: 3px; }
 .ed-meio {
   width: 10px;
@@ -369,3 +369,20 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px soli
 .ed-moovit-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 14px; }
 .ed-moovit-resumo div { background: var(--superficie-2); border-radius: 9px; padding: 8px 10px; font-size: 0.85rem; }
 .ed-moovit-resumo strong { display: block; font-size: 0.95rem; }
+
+/* ---------- Seleção de vários pontos e otimização ---------- */
+.ed-vertice--sel { background: #ffc107; border-color: #5d4037; box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4); }
+.ed-bloco--sel { border-color: #ffc107; }
+.ed-btn-otimizar { width: 100%; justify-content: center; margin-bottom: 4px; }
+.ed-otim { border-color: #00c853; }
+.ed-otim-lista { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.ed-otim-lista li { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--superficie); }
+.ed-otim-lista label { flex: 1; display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; cursor: pointer; }
+.ed-otim-lista label > span { display: flex; flex-direction: column; gap: 2px; }
+.ed-otim-lista small { color: var(--texto-sec); font-size: 0.76rem; }
+.ed-otim-lista .ed-otim-aviso { color: var(--alerta); }
+.ed-otim-leg { display: inline-block; width: 22px; height: 0; vertical-align: middle; border-top: 4px solid; }
+.ed-otim-leg--atual { border-color: #e53935; border-top-style: dashed; }
+.ed-otim-leg--novo { border-color: #00c853; }
+.ed-otim-num { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; transform: translate(-50%, -50%); border-radius: 11px; background: #9e9e9e; color: #fff; font-size: 12px; font-weight: 800; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); cursor: pointer; }
+.ed-otim-num--on { background: #e53935; }

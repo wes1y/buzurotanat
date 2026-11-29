@@ -91,8 +91,8 @@ window.BuzuCardLinha = (function () {
       rotulo,
       frota: frota ? formatarNumero(frota) : '—',
       intervalo: fmtInt(intervalo),
-      viagens: typeof viagens === 'number' ? formatarNumero(viagens) : '—',
-      naoOpera: !frota && !intervalo,
+      viagens: typeof viagens !== 'number' ? '—' : Number.isInteger(viagens) ? formatarNumero(viagens) : `${Math.floor(viagens)} a ${Math.ceil(viagens)}`,
+      naoOpera: !frota && !intervalo && !viagens,
       _raw: { frota, intervalo, viagens }
     });
 
