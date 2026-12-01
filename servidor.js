@@ -8,7 +8,7 @@
  * - Sessões com token aleatório, cookie HttpOnly + Secure + SameSite=Strict, expiração e inatividade
  * - Limite de tentativas no login (por IP e por usuário) e checagem de origem (anti-CSRF)
  * - POST /api/salvar-rotas exige sessão autenticada (401 sem sessão válida)
- * - Bloqueio de acesso HTTP a arquivos sensíveis (.env, servidor.js, scripts/, rotas/, admin/, dados-admin/, .git)
+ * - Bloqueio de acesso HTTP a arquivos sensíveis (.env, servidor.js, scripts/, rotas/, admin/, dados-admin/, app/, .git)
  */
 
 const http = require('http');
@@ -614,7 +614,8 @@ const servidor = http.createServer(async (req, res) => {
     'node_modules',
     'admin',
     'painel',
-    'dados-admin'
+    'dados-admin',
+    'app' // código do app para celular (Expo): nunca servido pelo site
   ]);
   const caminhoLower = caminhoRelativo.toLowerCase();
   if (

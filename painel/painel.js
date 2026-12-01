@@ -1229,6 +1229,7 @@
             <div class="inteira">
               <label>Onde aparece</label>
               <div class="check-linha"><input id="av-inicial" type="checkbox"${naInicial ? ' checked' : ''}><label for="av-inicial">Página inicial do site</label></div>
+              <div class="check-linha"><input id="av-notificar" type="checkbox"${v.notificar !== false ? ' checked' : ''}><label for="av-notificar">Notificar no app quem segue essas linhas${emEdicao?.notificadoEm ? ' (já enviada)' : ''}</label></div>
               <div class="emp-linhas-box">
                 <div class="emp-linhas-topo">
                   <input id="av-busca-linha" type="search" placeholder="Linhas: filtre por número ou nome…" aria-label="Filtrar linhas">
@@ -1254,7 +1255,9 @@
                     a => `<div class="item-lista"><div class="item-lista__corpo">
                 <div class="item-lista__titulo">${esc(a.titulo || '(sem título)')} ${situacaoAviso(a)} <span class="etiqueta etiqueta--info">${esc(TIPOS_AVISO[a.tipo] || a.tipo)}</span></div>
                 <div>${esc(a.mensagem)}</div>
-                <div class="item-lista__meta"><i class="bi bi-geo-alt"></i> ${esc(ondeTexto(a))}</div>
+                <div class="item-lista__meta"><i class="bi bi-geo-alt"></i> ${esc(ondeTexto(a))}${
+                  a.notificadoEm ? ` • <i class="bi bi-bell"></i> notificação enviada a ${fmtNum(a.notificadoAparelhos || 0)} celular(es) ${relativo(a.notificadoEm)}` : ''
+                }</div>
                 <div class="item-lista__meta">Criado por ${esc(a.criadoPor)} em ${fmtData(a.criadoEm)}${a.atualizadoPor && a.atualizadoEm !== a.criadoEm ? ` • editado por ${esc(a.atualizadoPor)} ${relativo(a.atualizadoEm)}` : ''}${a.inicio || a.fim ? ` • ${a.inicio ? `de ${fmtData(a.inicio)}` : ''} ${a.fim ? `até ${fmtData(a.fim)}` : ''}` : ''}</div>
               </div><div class="item-lista__acoes">
                 <button type="button" class="btn btn--peq" data-editar="${esc(a.id)}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
@@ -1278,6 +1281,7 @@
       fim: $('#av-fim').value ? new Date($('#av-fim').value).toISOString() : '',
       ativo: $('#av-ativo').checked,
       paginaInicial: $('#av-inicial').checked,
+      notificar: $('#av-notificar').checked,
       linhas: [...linhasAviso]
     });
     const desenharLinhasAviso = () => {

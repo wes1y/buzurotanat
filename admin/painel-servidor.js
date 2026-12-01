@@ -602,6 +602,86 @@ function criarPainel(opcoes) {
       }));
   }
 
+  // ----- app de celular: linhas seguidas e notificação dos avisos por linha -----
+  // Guarda só o código de notificação do aparelho (Expo push token) e as linhas que a pessoa segue.
+  const limiteInscricaoIp = new Map(); // ip -> { minuto, qtd } (só em memória)
+  const TOKEN_EXPO = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,80}\]$/;
+
+  function lerInscricoes() {
+    const d = armazem.lerJson('app-inscricoes.json', {});
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  }
+
+  /** Manda a notificação pelo serviço gratuito da Expo (lotes de 100) e tira aparelhos desinstalados */
+  async function enviarPush(tokens, titulo, corpo, dados) {
+    let enviados = 0;
+    const invalidos = [];
+    for (let i = 0; i < tokens.length; i += 100) {
+      const lote = tokens.slice(i, i + 100);
+      try {
+        const r = await fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(lote.map(to => ({ to, title: titulo, body: corpo, data: dados, channelId: 'avisos', sound: 'default', priority: 'high' })))
+        });
+        const j = await r.json().catch(() => ({}));
+        (j.data || []).forEach((t, k) => {
+          if (t.status === 'ok') enviados++;
+          else if (t.details?.error === 'DeviceNotRegistered') invalidos.push(lote[k]);
+        });
+      } catch (err) {
+        console.error('[Push] Falha ao enviar:', err.message);
+      }
+    }
+    if (invalidos.length) {
+      const insc = lerInscricoes();
+      for (const t of invalidos) delete insc[t];
+      armazem.gravarJson('app-inscricoes.json', insc);
+    }
+    return enviados;
+  }
+
+  let enviandoAvisos = false;
+  /** Avisos por linha que já estão no ar e ainda não foram notificados (inclui os agendados) */
+  async function notificarAvisosPendentes() {
+    if (enviandoAvisos) return;
+    enviandoAvisos = true;
+    try {
+      const agora = Date.now();
+      const lista = lerAvisos();
+      const pendentes = lista.filter(
+        a =>
+          a.ativo &&
+          a.notificar === true && // só avisos salvos já com esta opção (os antigos não disparam)
+          !a.notificadoEm &&
+          Array.isArray(a.linhas) &&
+          a.linhas.length &&
+          (!a.inicio || Date.parse(a.inicio) <= agora) &&
+          (!a.fim || Date.parse(a.fim) >= agora)
+      );
+      if (!pendentes.length) return;
+      const insc = lerInscricoes();
+      for (const a of pendentes) {
+        const alvo = new Set(a.linhas.map(String));
+        const tokens = Object.entries(insc)
+          .filter(([, v]) => (v.linhas || []).some(l => alvo.has(String(l))))
+          .map(([t]) => t);
+        const linhasTxt = a.linhas.slice(0, 3).join(', ') + (a.linhas.length > 3 ? '…' : '');
+        const enviados = tokens.length
+          ? await enviarPush(tokens, a.titulo || `Aviso para a linha ${linhasTxt}`, (a.mensagem || '').slice(0, 180), { linha: a.linhas[0], aviso: a.id })
+          : 0;
+        a.notificadoEm = new Date().toISOString();
+        a.notificadoAparelhos = enviados;
+        registrarAuditoria('AVISO_NOTIFICADO', '-', `Notificação do aviso "${a.titulo || ''}" para ${enviados} celular(es) (linhas ${linhasTxt})`, 'sistema');
+      }
+      armazem.gravarJson('avisos.json', lista);
+    } finally {
+      enviandoAvisos = false;
+    }
+  }
+  // avisos agendados (com "Mostrar a partir de") são notificados quando entram no ar
+  setInterval(() => notificarAvisosPendentes().catch(() => {}), 5 * 60 * 1000).unref?.();
+
   // ----- atendimento (perguntas, correções, erros e sugestões enviados pelo site) -----
   const TIPOS_ATENDIMENTO = ['duvida', 'correcao', 'erro', 'sugestao', 'elogio', 'outro'];
   const STATUS_ATENDIMENTO = ['novo', 'em_andamento', 'respondido', 'encaminhado_sttu', 'arquivado'];
@@ -653,6 +733,8 @@ function criarPainel(opcoes) {
         ? [...new Set(corpo.linhas.map(x => textoLimpo(x, 20).toUpperCase()).filter(Boolean))].slice(0, 120)
         : [],
       paginaInicial: corpo.paginaInicial !== false,
+      // notificação no app para quem segue as linhas do aviso (padrão: sim)
+      notificar: corpo.notificar !== false,
       inicio: data(corpo.inicio),
       fim: data(corpo.fim),
       ativo: Boolean(corpo.ativo)
@@ -901,6 +983,50 @@ function criarPainel(opcoes) {
       return true;
     }
 
+    if (p === '/api/app/inscricao' && metodo === 'POST') {
+      const doApp = req.headers['x-buzurota-app'] === '1' && !req.headers.origin;
+      if (!doApp) {
+        json(res, 403, { ok: false, erro: 'Origem não permitida.' });
+        return true;
+      }
+      const minuto = Math.floor(Date.now() / 60000);
+      const lim = limiteInscricaoIp.get(ip);
+      if (lim && lim.minuto === minuto && lim.qtd >= 20) {
+        json(res, 429, { ok: false, erro: 'Muitas tentativas. Tente de novo em instantes.' });
+        return true;
+      }
+      limiteInscricaoIp.set(ip, { minuto, qtd: lim && lim.minuto === minuto ? lim.qtd + 1 : 1 });
+      if (limiteInscricaoIp.size > 5000) limiteInscricaoIp.clear();
+      let corpo;
+      try {
+        corpo = await lerCorpo(req, 8 * 1024);
+      } catch (_e) {
+        json(res, 400, { ok: false, erro: 'Pedido inválido.' });
+        return true;
+      }
+      const token = textoLimpo(corpo.token, 120);
+      if (!TOKEN_EXPO.test(token)) {
+        json(res, 400, { ok: false, erro: 'Código de notificação inválido.' });
+        return true;
+      }
+      const linhas = Array.isArray(corpo.linhas)
+        ? [...new Set(corpo.linhas.map(x => textoLimpo(x, 20).toUpperCase()).filter(Boolean))].slice(0, 60)
+        : [];
+      const insc = lerInscricoes();
+      if (!linhas.length) delete insc[token];
+      else {
+        const qtd = Object.keys(insc).length;
+        if (!insc[token] && qtd >= 100000) {
+          json(res, 503, { ok: false, erro: 'Serviço de notificações cheio no momento.' });
+          return true;
+        }
+        insc[token] = { linhas, plataforma: ['android', 'ios'].includes(corpo.plataforma) ? corpo.plataforma : '', atualizadoEm: new Date().toISOString() };
+      }
+      armazem.gravarJson('app-inscricoes.json', insc);
+      json(res, 200, { ok: true, linhas });
+      return true;
+    }
+
     if (p === '/api/atendimento/info' && metodo === 'GET') {
       const c = configAtendimento();
       json(res, 200, { ok: true, contatoSttu: c.contatoSttu, prazoDias: c.prazoDias }, { 'Cache-Control': 'no-cache' });
@@ -908,7 +1034,9 @@ function criarPainel(opcoes) {
     }
 
     if (p === '/api/atendimento' && metodo === 'POST') {
-      if (!origemConfiavel(req)) {
+      // o app de celular não manda Origin: entra pelo cabeçalho próprio (um site de fora sempre manda Origin)
+      const doApp = req.headers['x-buzurota-app'] === '1' && !req.headers.origin;
+      if (!origemConfiavel(req) && !doApp) {
         json(res, 403, { ok: false, erro: 'Origem não permitida.' });
         return true;
       }
@@ -958,7 +1086,7 @@ function criarPainel(opcoes) {
         local: textoLimpo(corpo.local, 160),
         nome: textoLimpo(corpo.nome, 80),
         email,
-        pagina: textoLimpo(corpo.pagina, 200),
+        pagina: doApp ? `app: ${textoLimpo(corpo.pagina, 180)}` : textoLimpo(corpo.pagina, 200),
         dispositivo: resumoDispositivo(req.headers['user-agent'] || ''),
         status: 'novo',
         criadoEm: agora,
@@ -1228,6 +1356,7 @@ function criarPainel(opcoes) {
         }
         armazem.gravarJson('avisos.json', lista.slice(0, 200));
         json(res, 200, { ok: true });
+        notificarAvisosPendentes().catch(err => console.error('[Push]', err.message));
         return true;
       }
 
