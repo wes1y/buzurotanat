@@ -37,6 +37,13 @@
       "expo-font",
       "@maplibre/maplibre-react-native",
       [
+        "expo-notifications",
+        {
+          "color": "#12355B",
+          "defaultChannel": "avisos"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "O BuzuRota usa sua localização para mostrar as paradas perto de você e traçar o caminho até o seu destino."

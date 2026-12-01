@@ -1,12 +1,12 @@
 /** Mais: tarifa e feriados do ano, Fale com a gente e sobre o projeto */
-import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone } from '../../componentes/Icone';
 import { Texto } from '../../componentes/Texto';
 import { useDados } from '../../dados/contexto';
 import { dataEmNatal, feriadosDoAno, formatarReais, tarifaPadrao } from '../../nucleo/regras';
-import { cores, raio, SERVIDOR } from '../../tema';
+import { cores, raio } from '../../tema';
 
 export default function TelaMais() {
   const margem = useSafeAreaInsets();
@@ -47,7 +47,7 @@ export default function TelaMais() {
 
       <Pressable
         accessibilityRole="link"
-        onPress={() => Linking.openURL(`${SERVIDOR}/`)}
+        onPress={() => router.push('/fale-conosco')}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: raio.medio, backgroundColor: cores.cartao }}
       >
         <Icone nome="mensagem" />
@@ -55,7 +55,7 @@ export default function TelaMais() {
           <Texto peso="titulo" style={{ fontSize: 16 }}>
             Fale com a gente
           </Texto>
-          <Texto style={{ fontSize: 14, color: cores.sub }}>Dúvidas, correções e sugestões (no app, em breve)</Texto>
+          <Texto style={{ fontSize: 14, color: cores.sub }}>Dúvidas, correções e sugestões</Texto>
         </View>
         <Icone nome="seta" cor={cores.sub} tamanho={18} />
       </Pressable>

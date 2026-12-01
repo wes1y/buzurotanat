@@ -12,6 +12,7 @@ import { Icone } from '../../componentes/Icone';
 import { PlacaLinha, Texto } from '../../componentes/Texto';
 import { carregarParadas, tracadosDoDia, type Parada } from '../../dados/api';
 import { useDados } from '../../dados/contexto';
+import { useSalvos } from '../../dados/salvos';
 import { distanciaM } from '../../nucleo/regras';
 import { cores, ESTILO_MAPA, raio } from '../../tema';
 
@@ -22,7 +23,8 @@ type EstadoGps = 'pedindo' | 'ok' | 'negado' | 'erro';
 export default function TelaMapa() {
   const margem = useSafeAreaInsets();
   const camera = useRef<CameraRef>(null);
-  const { hoje, erro, recarregar } = useDados();
+  const { hoje, erro, recarregar, semConexao } = useDados();
+  const salvos = useSalvos();
   const [rede, setRede] = useState<GeoJSON.FeatureCollection | null>(null);
   const [paradas, setParadas] = useState<Parada[]>([]);
   const [posicao, setPosicao] = useState<[number, number] | null>(null);
@@ -109,7 +111,7 @@ export default function TelaMapa() {
         <Pressable
           accessibilityRole="search"
           accessibilityLabel="Para onde você vai?"
-          onPress={() => router.push('/linhas')}
+          onPress={() => router.push('/como-chegar')}
           style={{
             height: 56,
             borderRadius: raio.medio,
@@ -132,13 +134,20 @@ export default function TelaMapa() {
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { rotulo: 'Casa', icone: 'casa' as const },
-            { rotulo: 'Trabalho', icone: 'trabalho' as const }
+            { rotulo: 'Casa', icone: 'casa' as const, lugar: salvos.casa, qual: 'casa' },
+            { rotulo: 'Trabalho', icone: 'trabalho' as const, lugar: salvos.trabalho, qual: 'trabalho' }
           ].map(a => (
             <Pressable
               key={a.rotulo}
               accessibilityRole="button"
-              onPress={() => router.push('/salvos')}
+              accessibilityLabel={a.lugar ? `Como chegar em ${a.rotulo}` : `Salvar ${a.rotulo}`}
+              onPress={() =>
+                router.push(
+                  a.lugar
+                    ? { pathname: '/como-chegar', params: { destino: a.rotulo, lat: String(a.lugar.lat), lng: String(a.lugar.lng) } }
+                    : { pathname: '/como-chegar', params: { salvar: a.qual } }
+                )
+              }
               style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: cores.cartao, flexDirection: 'row', alignItems: 'center', gap: 6, elevation: 3 }}
             >
               <Icone nome={a.icone} tamanho={16} espessura={2.4} />
@@ -183,6 +192,11 @@ export default function TelaMapa() {
             <Pressable onPress={recarregar} style={{ padding: 12, borderRadius: 16, backgroundColor: cores.alertaFundo }}>
               <Texto style={{ color: cores.alertaTinta }}>Sem conexão com o BuzuRota. Toque para tentar de novo.</Texto>
             </Pressable>
+          )}
+          {!erro && semConexao && (
+            <View style={{ padding: 10, borderRadius: 14, backgroundColor: cores.suave }}>
+              <Texto style={{ fontSize: 13, color: cores.sub }}>Sem internet: usando os dados salvos no celular.</Texto>
+            </View>
           )}
           {avisoDia && (
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 12, borderRadius: 16, backgroundColor: cores.alertaFundo }}>

@@ -1,10 +1,14 @@
 /** Linha: aviso da equipe, números do edital (intervalo, duração, tarifa) e funcionamento por dia */
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone } from '../../componentes/Icone';
+import { ParadasDaLinha } from '../../componentes/ParadasDaLinha';
 import { PlacaLinha, Texto } from '../../componentes/Texto';
 import { useDados } from '../../dados/contexto';
+import { sincronizarInscricao } from '../../dados/notificacoes';
+import { alternarLinha, marcarAvisosVistos, useSalvos } from '../../dados/salvos';
 import { formatarDuracao, formatarReais, tarifaDaLinha } from '../../nucleo/regras';
 import { cores, raio, SERVIDOR } from '../../tema';
 
@@ -27,6 +31,26 @@ export default function TelaLinha() {
   const { numero = '' } = useLocalSearchParams<{ numero: string }>();
   const { linhaPorNumero, avisosDaLinha, regras, hoje } = useDados();
   const linha = linhaPorNumero(numero);
+  const salvos = useSalvos();
+  const seguindo = salvos.linhas.includes(String(numero).toUpperCase());
+  const [avisoSeguir, setAvisoSeguir] = useState<string | null>(null);
+  const idsAvisos = avisosDaLinha(numero)
+    .map(a => a.id)
+    .join(',');
+
+  // abriu a linha: os avisos dela deixam de ser "novos" em Salvos
+  useEffect(() => {
+    if (idsAvisos) marcarAvisosVistos(idsAvisos.split(','));
+  }, [idsAvisos]);
+
+  async function seguir() {
+    const agora = alternarLinha(numero);
+    const r = await sincronizarInscricao(agora);
+    if (!agora) setAvisoSeguir(null);
+    else if (r === 'ok') setAvisoSeguir('Pronto! Você recebe notificação quando a equipe publicar um aviso para esta linha.');
+    else if (r === 'negado') setAvisoSeguir('Linha salva. Para receber notificação, permita as notificações do BuzuRota nas configurações do celular.');
+    else setAvisoSeguir('Linha salva em Salvos. As notificações ainda não estão disponíveis neste aparelho.');
+  }
 
   if (!linha) {
     return (
@@ -65,14 +89,28 @@ export default function TelaLinha() {
           >
             <Icone nome="voltar" cor="#FFFFFF" />
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Compartilhar a linha ${linha.numero}`}
-            onPress={() => Share.share({ message: `Linha ${linha.numero} — ${linha.nome}\n${SERVIDOR}/#/linha/${encodeURIComponent(linha.numero)}` })}
-            style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icone nome="compartilhar" cor="#FFFFFF" tamanho={20} />
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Compartilhar a linha ${linha.numero}`}
+              onPress={() => Share.share({ message: `Linha ${linha.numero} — ${linha.nome}\n${SERVIDOR}/#/linha/${encodeURIComponent(linha.numero)}` })}
+              style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icone nome="compartilhar" cor="#FFFFFF" tamanho={20} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: seguindo }}
+              accessibilityLabel={seguindo ? `Deixar de seguir a linha ${linha.numero}` : `Seguir a linha ${linha.numero} e receber avisos`}
+              onPress={seguir}
+              style={{ height: 42, paddingHorizontal: 14, borderRadius: 14, backgroundColor: seguindo ? 'rgba(255,255,255,0.12)' : cores.sol, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              <Icone nome="sino" cor={seguindo ? '#FFFFFF' : cores.tinta} tamanho={18} espessura={2.6} />
+              <Texto peso="titulo" style={{ fontSize: 14, color: seguindo ? '#FFFFFF' : cores.tinta }}>
+                {seguindo ? 'Seguindo' : 'Seguir'}
+              </Texto>
+            </Pressable>
+          </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <PlacaLinha numero={linha.numero} grande />
@@ -88,6 +126,11 @@ export default function TelaLinha() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: margem.bottom + 24 }}>
+        {avisoSeguir && (
+          <View style={{ padding: 12, borderRadius: 16, backgroundColor: cores.okFundo }}>
+            <Texto style={{ color: cores.okTinta, fontSize: 14 }}>{avisoSeguir}</Texto>
+          </View>
+        )}
         {avisos.map(a => (
           <View key={a.id} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16, backgroundColor: cores.alertaFundo, borderWidth: 1, borderColor: cores.alertaBorda }}>
             <Icone nome="megafone" cor={cores.alertaTinta} tamanho={20} />
@@ -134,10 +177,20 @@ export default function TelaLinha() {
           <Texto style={{ fontSize: 12, color: cores.sub }}>Fonte: edital (Anexo I.3, Tabela 17). Viagens = idas e voltas completas no dia.</Texto>
         </View>
 
-        <View style={{ padding: 14, borderRadius: raio.medio, backgroundColor: cores.suave, gap: 4 }}>
-          <Texto peso="forte">Em breve neste app</Texto>
-          <Texto style={{ fontSize: 14, color: cores.sub }}>Paradas da ida e da volta, traçado no mapa e o botão Seguir para receber os avisos desta linha.</Texto>
+        <View style={{ padding: 14, borderRadius: raio.medio, backgroundColor: cores.cartao }}>
+          <ParadasDaLinha numero={linha.numero} dia={hoje.diaSemana} cor={linha.cor || cores.marca} />
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/fale-conosco', params: { tipo: 'correcao', linha: linha.numero } })}
+          style={{ flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: cores.linha }}
+        >
+          <Icone nome="bandeira" tamanho={18} />
+          <Texto peso="forte" style={{ fontSize: 14 }}>
+            Viu algo errado nesta linha? Avise a equipe
+          </Texto>
+        </Pressable>
       </ScrollView>
     </View>
   );

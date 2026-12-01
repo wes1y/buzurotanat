@@ -1,6 +1,6 @@
 /** Dados compartilhados pelas telas: linhas, regras do dia e avisos */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { carregarAvisos, carregarIndice, type Aviso, type Linha } from './api';
+import { assinarAtualizacoes, carregarAvisos, carregarIndice, estaSemConexao, type Aviso, type Linha } from './api';
 import { situacaoDoDia, type RegrasServidor } from '../nucleo/regras';
 
 interface Contexto {
@@ -10,6 +10,8 @@ interface Contexto {
   hoje: ReturnType<typeof situacaoDoDia>;
   carregando: boolean;
   erro: string | null;
+  /** abriu com a cópia do aparelho e não conseguiu falar com o servidor */
+  semConexao: boolean;
   recarregar: () => void;
   linhaPorNumero: (numero: string) => Linha | undefined;
   avisosDaLinha: (numero: string) => Aviso[];
@@ -24,6 +26,22 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const [semConexao, setSemConexao] = useState(false);
+
+  // chegou versão nova de linhas ou avisos (publicada no painel): recarrega sem fechar o app
+  useEffect(
+    () =>
+      assinarAtualizacoes(nome => {
+        if (nome === 'linhas.json' || nome === 'avisos.json') setTentativa(t => t + 1);
+      }),
+    []
+  );
+
+  // a conferência com o servidor roda em segundo plano: olha o resultado alguns segundos depois
+  useEffect(() => {
+    const t = setTimeout(() => setSemConexao(estaSemConexao()), 6000);
+    return () => clearTimeout(t);
+  }, [tentativa]);
 
   useEffect(() => {
     let ativo = true;
@@ -56,11 +74,12 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       hoje: situacaoDoDia(regras),
       carregando,
       erro,
+      semConexao,
       recarregar,
       linhaPorNumero: n => porNumero.get(String(n).toUpperCase()),
       avisosDaLinha: n => avisos.filter(a => (a.linhas ?? []).includes(String(n).toUpperCase()))
     };
-  }, [linhas, regras, avisos, carregando, erro, recarregar]);
+  }, [linhas, regras, avisos, carregando, erro, semConexao, recarregar]);
 
   return <DadosContexto.Provider value={valor}>{children}</DadosContexto.Provider>;
 }
